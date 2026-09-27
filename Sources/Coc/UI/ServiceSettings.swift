@@ -285,12 +285,10 @@ struct ServiceEditor: View {
                     get: { ProviderPreset.matching(config)?.id ?? "custom" },
                     set: { id in
                         guard let p = ProviderPreset.ai.first(where: { $0.id == id }), p.type == .openai else { return }
-                        let oldName = ProviderPreset.matching(config)?.name
-                        config.baseURL = p.baseURL
-                        if !p.model.isEmpty { config.model = p.model }
-                        if let oldName, config.name.hasPrefix(oldName) {
-                            config.name = config.name.replacingOccurrences(of: oldName, with: p.name)
-                        }
+                        // 一次性写回：@Binding 在闭包中读到的是快照，逐字段赋值会互相覆盖
+                        var c = config
+                        c.applyProvider(p)
+                        config = c
                     })) {
                     ForEach(ProviderPreset.ai.filter { $0.type == .openai }) { Text($0.name).tag($0.id) }
                 }
@@ -353,14 +351,9 @@ struct ServiceEditor: View {
             editPrompts = true
             return
         }
-        let oldTitle = PromptPreset.match(config)?.title
-        config.systemPrompt = p.system
-        config.userPrompt = p.user
-        config.wordPrompt = p.id == "translate" ? PromptPreset.dictionary.user : ""
-        config.manualTrigger = p.id != "translate" && p.id != "dictionary"
-        // 名称跟随用途，例如 “DeepSeek · 解释”
-        let base = oldTitle.map { config.name.replacingOccurrences(of: " · \($0)", with: "") } ?? config.name
-        config.name = p.id == "translate" ? base : "\(base) · \(p.title)"
+        var c = config
+        c.applyPurpose(p)
+        config = c
     }
 
     private var advanced: some View {
@@ -426,5 +419,35 @@ struct ServiceEditor: View {
             }
             testing = false
         }
+    }
+}
+
+// MARK: - 配置变更（纯函数，便于一次性写回与自测）
+
+extension ServiceConfig {
+    /// 去掉名称末尾所有「 · 用途」后缀，得到基础名称。
+    var baseName: String {
+        var name = name
+        let suffixes = PromptPreset.all.map { " · \($0.title)" }
+        while let suffix = suffixes.first(where: { name.hasSuffix($0) }) {
+            name.removeLast(suffix.count)
+        }
+        return name
+    }
+
+    mutating func applyPurpose(_ p: PromptPreset) {
+        systemPrompt = p.system
+        userPrompt = p.user
+        wordPrompt = p.id == "translate" ? PromptPreset.dictionary.user : ""
+        manualTrigger = p.id != "translate" && p.id != "dictionary"
+        name = p.id == "translate" ? baseName : "\(baseName) · \(p.title)"
+    }
+
+    mutating func applyProvider(_ p: ProviderPreset) {
+        let oldName = ProviderPreset.matching(self)?.name
+        let suffix = String(name.dropFirst(baseName.count))
+        baseURL = p.baseURL
+        if !p.model.isEmpty { model = p.model }
+        if let oldName, baseName == oldName { name = p.name + suffix }
     }
 }

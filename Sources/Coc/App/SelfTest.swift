@@ -35,6 +35,18 @@ enum SelfTest {
         var req2 = req; req2.isWord = false
         check("提示词-句子", PromptRenderer.messages(cfg, req2).user, "Translate from English to Simplified Chinese: apple")
 
+        var svc = ServiceConfig.makeDefault(.openai)
+        svc.name = "DeepSeek · 解释 · 解释 · 解释"
+        svc.applyPurpose(PromptPreset.explain)
+        check("切换用途-名称", svc.name, "DeepSeek · 解释")
+        check("切换用途-提示词", "\(svc.userPrompt == PromptPreset.explain.user) \(svc.manualTrigger)", "true true")
+        check("匹配用途", PromptPreset.match(svc)?.id ?? "nil", "explain")
+        svc.applyPurpose(PromptPreset.translate)
+        check("切回翻译", "\(svc.name) \(PromptPreset.match(svc)?.id ?? "nil") \(svc.manualTrigger)", "DeepSeek translate false")
+        svc.applyPurpose(PromptPreset.polish)
+        svc.applyProvider(ProviderPreset.ai.first { $0.id == "kimi" }!)
+        check("切换服务商", "\(svc.name) | \(svc.baseURL)", "Kimi · 润色 | https://api.moonshot.cn/v1")
+
         let g = TranslateRequest(text: "Hello, world! How are you?", from: .auto, detected: .en, to: .zhHans, isWord: false)
         let start = Date()
         do {
