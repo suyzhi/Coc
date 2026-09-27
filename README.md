@@ -55,6 +55,8 @@
 2. 截图功能首次使用时会申请 **屏幕录制** 权限
 3. 在「翻译服务」里给 DeepSeek 等 AI 服务填入 API Key，并勾选启用
 
-> 应用使用临时（ad-hoc）签名。**每次重新编译后**，系统可能认为它是新应用，需要在辅助功能列表中移除旧条目后重新勾选。
+> **签名与权限**：`build.sh` 第一次运行时会调用 `scripts/setup-signing.sh`，在独立钥匙串 `~/Library/Keychains/coc-signing.keychain-db` 中生成一个自签名证书，之后每次都用它签名。签名要求固定为「bundle id + 证书」，重新编译后辅助功能和屏幕录制权限不会失效。
+>
+> 如果系统设置里显示已开启、Coc 却提示未生效（通常是旧版本留下的授权记录），在「设置 → 通用」顶部点「重置授权」，再在弹出的系统设置里重新打开即可。屏幕录制开启后需要点「重启生效」。
 
 数据保存在 `~/Library/Application Support/Coc/`（`settings.json`、`history.json`）。

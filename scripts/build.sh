@@ -24,7 +24,12 @@ cp $BIN $APP/Contents/MacOS/Coc
 cp Resources/Info.plist $APP/Contents/Info.plist
 [[ -f Resources/AppIcon.icns ]] || swift scripts/make-icon.swift Resources/AppIcon.icns
 cp Resources/AppIcon.icns $APP/Contents/Resources/AppIcon.icns
-codesign --force --sign - --identifier local.sdf2014.coc $APP
+# 固定证书签名：重新编译后系统权限不失效（首次运行自动创建证书）
+KEYCHAIN="$HOME/Library/Keychains/coc-signing.keychain-db"
+./scripts/setup-signing.sh
+security unlock-keychain -p "coc-local-signing" "$KEYCHAIN"
+codesign --force --keychain "$KEYCHAIN" --sign "Coc Local Code Signing" --identifier local.sdf2014.coc $APP
+codesign -dr - $APP 2>&1 | grep -q "certificate leaf" && echo "▸ 已使用固定证书签名"
 echo "▸ 已生成 $APP"
 
 if [[ "$1" == "--install" ]]; then

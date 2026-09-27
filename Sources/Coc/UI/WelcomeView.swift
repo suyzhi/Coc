@@ -44,6 +44,14 @@ struct WelcomeView: View {
             .padding(.horizontal, 24)
             .opacity(appeared ? 1 : 0)
             .offset(y: appeared ? 0 : 12)
+            if !ax || !screen {
+                Text("已在系统设置中打开却仍未生效？点对应项的「重置」后重新打开；屏幕录制开启后点「重启」。")
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+                    .multilineTextAlignment(.center)
+                    .padding(.horizontal, 30)
+                    .padding(.top, 8)
+            }
 
             HStack(spacing: 14) {
                 shortcutChip("⌥D", "划词")
@@ -70,7 +78,7 @@ struct WelcomeView: View {
             .padding(.horizontal, 24)
             .padding(.bottom, 22)
         }
-        .frame(width: 460, height: 560)
+        .frame(width: 460, height: 600)
         .background(VisualEffectBackground(material: .underWindowBackground))
         .onAppear {
             withAnimation(.spring(response: 0.55, dampingFraction: 0.7)) { appeared = true }
@@ -102,7 +110,12 @@ struct WelcomeView: View {
             }
             Spacer()
             if !done {
-                Button("去开启", action: action).controlSize(.small)
+                HStack(spacing: 4) {
+                    Button("去开启", action: action)
+                    Button("重置") { Permissions.resetAndRequest(accessibility: n == 1) }
+                    if n == 2 { Button("重启") { Permissions.relaunch() } }
+                }
+                .controlSize(.small)
             }
         }
         .padding(12)
