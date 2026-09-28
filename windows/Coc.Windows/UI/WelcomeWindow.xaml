@@ -1,0 +1,72 @@
+<Window x:Class="Coc.UI.WelcomeWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:local="clr-namespace:Coc.UI"
+        Title="欢迎使用 Coc 翻译" Height="620" Width="520"
+        WindowStartupLocation="CenterScreen" ResizeMode="NoResize"
+        Background="{DynamicResource PageBrush}"
+        FontFamily="Microsoft YaHei UI, Segoe UI" TextOptions.TextFormattingMode="Display">
+
+    <Grid Margin="30,26,30,22">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="*" />
+            <RowDefinition Height="Auto" />
+        </Grid.RowDefinitions>
+
+        <StackPanel Grid.Row="0" Orientation="Horizontal" Margin="0,0,0,18">
+            <Image x:Name="AppIcon" Width="46" Height="46" VerticalAlignment="Center" />
+            <StackPanel Margin="14,0,0,0" VerticalAlignment="Center">
+                <TextBlock Text="Coc 翻译" FontSize="22" FontWeight="SemiBold" Foreground="{DynamicResource TextBrush}" />
+                <TextBlock Text="Windows 版 · 常驻托盘、秒开的划词 / 截图 / 输入翻译工具" FontSize="12"
+                           Foreground="{DynamicResource TextSecondaryBrush}" Margin="0,3,0,0" />
+            </StackPanel>
+        </StackPanel>
+
+        <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto">
+            <StackPanel>
+                <Border Background="{DynamicResource CardBrush}" BorderBrush="{DynamicResource CardBorderBrush}"
+                        BorderThickness="1" CornerRadius="10" Padding="16,13">
+                    <StackPanel>
+                        <TextBlock Text="1. 快捷键" FontSize="13" FontWeight="SemiBold" Foreground="{DynamicResource TextBrush}" />
+                        <TextBlock Margin="0,6,0,0" FontSize="12" TextWrapping="Wrap" Foreground="{DynamicResource TextSecondaryBrush}"
+                                   Text="Alt+D 划词翻译 · Alt+A 输入翻译 · Alt+S 截图翻译 · Alt+V 剪贴板翻译 · Alt+Shift+S 截图 OCR" />
+                        <TextBlock Margin="0,6,0,0" FontSize="11.5" TextWrapping="Wrap" Foreground="{DynamicResource TextTertiaryBrush}"
+                                   Text="所有快捷键都能在「偏好设置 → 快捷键」里重新录制；左键点托盘图标打开输入翻译，右键出菜单。" />
+                    </StackPanel>
+                </Border>
+
+                <Border Background="{DynamicResource CardBrush}" BorderBrush="{DynamicResource CardBorderBrush}"
+                        BorderThickness="1" CornerRadius="10" Padding="16,13" Margin="0,10,0,0">
+                    <StackPanel>
+                        <TextBlock Text="2. 翻译服务" FontSize="13" FontWeight="SemiBold" Foreground="{DynamicResource TextBrush}" />
+                        <TextBlock Margin="0,6,0,0" FontSize="12" TextWrapping="Wrap" Foreground="{DynamicResource TextSecondaryBrush}"
+                                   Text="Google 翻译免 Key 开箱可用。想要 AI 翻译 / 词典 / 解释，在「服务」里添加 DeepSeek、OpenAI、Kimi、通义、Claude 等并填入 API Key（同一服务商会自动复用 Key）。" />
+                    </StackPanel>
+                </Border>
+
+                <Border Background="{DynamicResource CardBrush}" BorderBrush="{DynamicResource CardBorderBrush}"
+                        BorderThickness="1" CornerRadius="10" Padding="16,13" Margin="0,10,0,0">
+                    <StackPanel>
+                        <TextBlock Text="3. 权限与依赖" FontSize="13" FontWeight="SemiBold" Foreground="{DynamicResource TextBrush}" />
+                        <TextBlock Margin="0,6,0,0" FontSize="12" TextWrapping="Wrap" Foreground="{DynamicResource TextSecondaryBrush}"
+                                   Text="划词翻译通过 UI Automation 读取选中文本，取不到时会模拟 Ctrl+C 兜底（会自动恢复剪贴板）。截图 OCR 使用系统内置的 Windows OCR，完全离线。" />
+                        <TextBlock x:Name="OcrHint" Margin="0,6,0,0" FontSize="11.5" TextWrapping="Wrap"
+                                   Foreground="{DynamicResource TextTertiaryBrush}" />
+                    </StackPanel>
+                </Border>
+
+                <Border Background="#0F2F6BFF" BorderBrush="#332F6BFF" BorderThickness="1" CornerRadius="10"
+                        Padding="14,11" Margin="0,10,0,0">
+                    <TextBlock FontSize="11.5" TextWrapping="Wrap" Foreground="{DynamicResource TextSecondaryBrush}"
+                               Text="提示：Alt+D 之类的组合会被 Coc 全局接管，如果和常用软件的菜单键冲突，请在「快捷键」里改成自己喜欢的组合。" />
+                </Border>
+            </StackPanel>
+        </ScrollViewer>
+
+        <StackPanel Grid.Row="2" Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,18,0,0">
+            <Button Content="打开设置" Style="{StaticResource SecondaryButton}" Click="Settings_Click" Margin="0,0,8,0" />
+            <Button Content="开始使用" Style="{StaticResource PrimaryButton}" Click="Done_Click" />
+        </StackPanel>
+    </Grid>
+</Window>

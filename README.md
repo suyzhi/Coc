@@ -2,6 +2,8 @@
 
 个人使用的 macOS 菜单栏翻译工具（仿 Bob），原生 Swift + AppKit/SwiftUI 编写，常驻菜单栏、秒开窗口。
 
+> **Windows 版**：`windows/` 下是用 C# + .NET 10 + WPF 重写的移植版，功能和设置项与原版一一对应（托盘常驻、全局热键、划词、截图选区、Windows OCR、历史记录、多服务 AI 翻译）。构建方式见 [windows/README.md](windows/README.md)。
+
 ## 功能
 
 | 功能 | 默认快捷键 | 说明 |
@@ -33,6 +35,22 @@
 **其它**：历史记录与收藏（搜索、导出 Markdown/JSON）、文本预处理（拆分 camelCase/snake_case、合并 PDF 硬换行）、OCR 段落合并、开机启动、配置导入导出。
 
 ## 编译与安装
+
+### Windows
+
+需要 .NET 10 SDK：
+
+```powershell
+cd windows
+.\build.ps1              # 编译
+.\build.ps1 -Run         # 编译并启动
+.\build.ps1 -SelfTest    # 只跑自检
+.\build.ps1 -Publish     # 发布到 windows\dist\
+```
+
+详见 [windows/README.md](windows/README.md)。
+
+### macOS
 
 只需要 Xcode Command Line Tools：
 

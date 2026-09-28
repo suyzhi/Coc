@@ -1,0 +1,555 @@
+<Window x:Class="Coc.UI.SettingsWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:local="clr-namespace:Coc.UI"
+        Title="Coc 偏好设置" Height="700" Width="880"
+        MinHeight="520" MinWidth="700"
+        WindowStartupLocation="CenterScreen"
+        Background="{DynamicResource PageBrush}"
+        FontFamily="Microsoft YaHei UI, Segoe UI" TextOptions.TextFormattingMode="Display">
+
+    <Window.Resources>
+        <local:BoolToVisibilityConverter x:Key="B2V" />
+        <local:ServiceIconConverter x:Key="SvcIcon" />
+        <local:ServiceColorConverter x:Key="SvcColor" />
+        <local:NullToVisibilityConverter x:Key="N2V" />
+
+        <Style x:Key="SectionTitle" TargetType="TextBlock">
+            <Setter Property="FontSize" Value="13" />
+            <Setter Property="FontWeight" Value="SemiBold" />
+            <Setter Property="Foreground" Value="{DynamicResource TextBrush}" />
+            <Setter Property="Margin" Value="0,0,0,8" />
+        </Style>
+
+        <Style x:Key="FieldLabel" TargetType="TextBlock">
+            <Setter Property="FontSize" Value="12" />
+            <Setter Property="Foreground" Value="{DynamicResource TextSecondaryBrush}" />
+            <Setter Property="VerticalAlignment" Value="Center" />
+            <Setter Property="Margin" Value="0,0,10,0" />
+        </Style>
+
+        <Style x:Key="RowCheck" TargetType="CheckBox">
+            <Setter Property="FontSize" Value="12.5" />
+            <Setter Property="Margin" Value="0,5,0,5" />
+            <Setter Property="Foreground" Value="{DynamicResource TextBrush}" />
+        </Style>
+
+        <Style x:Key="Card" TargetType="Border">
+            <Setter Property="Background" Value="{DynamicResource CardBrush}" />
+            <Setter Property="BorderBrush" Value="{DynamicResource CardBorderBrush}" />
+            <Setter Property="BorderThickness" Value="1" />
+            <Setter Property="CornerRadius" Value="10" />
+            <Setter Property="Padding" Value="16,14" />
+            <Setter Property="Margin" Value="0,0,0,12" />
+        </Style>
+
+        <Style x:Key="NavTab" TargetType="TabItem">
+            <Setter Property="FontSize" Value="12.5" />
+            <Setter Property="Foreground" Value="{DynamicResource TextSecondaryBrush}" />
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="TabItem">
+                        <Border x:Name="bd" CornerRadius="7" Padding="12,8" Margin="4,1" Background="Transparent">
+                            <ContentPresenter ContentSource="Header" VerticalAlignment="Center" />
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="bd" Property="Background" Value="#0F1F2225" />
+                            </Trigger>
+                            <Trigger Property="IsSelected" Value="True">
+                                <Setter TargetName="bd" Property="Background" Value="#1F2F6BFF" />
+                                <Setter Property="Foreground" Value="{DynamicResource AccentBrush}" />
+                                <Setter Property="FontWeight" Value="SemiBold" />
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+    </Window.Resources>
+
+    <Grid Margin="0">
+        <Grid.ColumnDefinitions>
+            <ColumnDefinition Width="168" />
+            <ColumnDefinition Width="*" />
+        </Grid.ColumnDefinitions>
+
+        <Border Grid.Column="0" Background="#FAFBFC" BorderBrush="{DynamicResource CardBorderBrush}" BorderThickness="0,0,1,0">
+            <TabControl x:Name="Tabs" TabStripPlacement="Left" Background="Transparent" BorderThickness="0"
+                        ItemContainerStyle="{StaticResource NavTab}" Margin="8,18,8,8"
+                        SelectionChanged="Tabs_SelectionChanged">
+                <TabItem Header="通用" Tag="general" />
+                <TabItem Header="快捷键" Tag="shortcuts" />
+                <TabItem Header="服务" Tag="services" />
+                <TabItem Header="高级" Tag="advanced" />
+            </TabControl>
+        </Border>
+
+        <!-- ============ 通用 ============ -->
+        <ScrollViewer x:Name="PageGeneral" Grid.Column="1" VerticalScrollBarVisibility="Auto" Padding="22,20,22,24">
+            <StackPanel>
+                <TextBlock Text="通用" FontSize="18" FontWeight="SemiBold" Foreground="{DynamicResource TextBrush}" Margin="0,0,0,16" />
+
+                <Border Style="{StaticResource Card}">
+                    <StackPanel>
+                        <TextBlock Text="启动与托盘" Style="{StaticResource SectionTitle}" />
+                        <CheckBox x:Name="AutoStartCheck" Content="登录 Windows 时自动启动" Style="{StaticResource RowCheck}"
+                                  Click="AutoStart_Click" />
+                        <CheckBox x:Name="TrayClickCheck" Content="左键点击托盘图标直接打开输入翻译（右键显示菜单）"
+                                  Style="{StaticResource RowCheck}" Click="Setting_Changed" />
+                    </StackPanel>
+                </Border>
+
+                <Border Style="{StaticResource Card}">
+                    <StackPanel>
+                        <TextBlock Text="语言" Style="{StaticResource SectionTitle}" />
+                        <Grid Margin="0,0,0,8">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="Auto" /><ColumnDefinition Width="*" />
+                            </Grid.ColumnDefinitions>
+                            <TextBlock Grid.Column="0" Text="首选语言" Style="{StaticResource FieldLabel}" />
+                            <ComboBox x:Name="PrimaryLangCombo" Grid.Column="1" MaxWidth="220" HorizontalAlignment="Left"
+                                      Style="{StaticResource FieldComboBox}" SelectionChanged="Language_Changed" />
+                        </Grid>
+                        <Grid>
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="Auto" /><ColumnDefinition Width="*" />
+                            </Grid.ColumnDefinitions>
+                            <TextBlock Grid.Column="0" Text="次选语言" Style="{StaticResource FieldLabel}" />
+                            <ComboBox x:Name="SecondaryLangCombo" Grid.Column="1" MaxWidth="220" HorizontalAlignment="Left"
+                                      Style="{StaticResource FieldComboBox}" SelectionChanged="Language_Changed" />
+                        </Grid>
+                        <TextBlock Margin="0,8,0,0" FontSize="11.5" TextWrapping="Wrap"
+                                   Foreground="{DynamicResource TextTertiaryBrush}"
+                                   Text="原文是首选语言时译为次选语言，否则译为首选语言。" />
+                    </StackPanel>
+                </Border>
+
+                <Border Style="{StaticResource Card}">
+                    <StackPanel>
+                        <TextBlock Text="翻译窗口" Style="{StaticResource SectionTitle}" />
+                        <Grid Margin="0,0,0,10">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="Auto" /><ColumnDefinition Width="*" />
+                            </Grid.ColumnDefinitions>
+                            <TextBlock Grid.Column="0" Text="划词 / 截图时位置" Style="{StaticResource FieldLabel}" />
+                            <ComboBox x:Name="WindowPosCombo" Grid.Column="1" MaxWidth="220" HorizontalAlignment="Left"
+                                      Style="{StaticResource FieldComboBox}" SelectionChanged="WindowPos_Changed" />
+                        </Grid>
+                        <Grid Margin="0,0,0,12">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="Auto" /><ColumnDefinition Width="*" />
+                            </Grid.ColumnDefinitions>
+                            <TextBlock Grid.Column="0" Text="输入翻译时位置" Style="{StaticResource FieldLabel}" />
+                            <ComboBox x:Name="InputPosCombo" Grid.Column="1" MaxWidth="220" HorizontalAlignment="Left"
+                                      Style="{StaticResource FieldComboBox}" SelectionChanged="WindowPos_Changed" />
+                        </Grid>
+
+                        <Grid Margin="0,0,0,8">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="86" /><ColumnDefinition Width="*" /><ColumnDefinition Width="46" />
+                            </Grid.ColumnDefinitions>
+                            <TextBlock Grid.Column="0" Text="宽度" Style="{StaticResource FieldLabel}" />
+                            <Slider x:Name="WidthSlider" Grid.Column="1" Minimum="320" Maximum="900" TickFrequency="10"
+                                    IsSnapToTickEnabled="True" ValueChanged="Slider_Changed" />
+                            <TextBlock x:Name="WidthText" Grid.Column="2" FontSize="12" VerticalAlignment="Center"
+                                       HorizontalAlignment="Right" Foreground="{DynamicResource TextSecondaryBrush}" />
+                        </Grid>
+                        <Grid Margin="0,0,0,8">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="86" /><ColumnDefinition Width="*" /><ColumnDefinition Width="46" />
+                            </Grid.ColumnDefinitions>
+                            <TextBlock Grid.Column="0" Text="最大高度" Style="{StaticResource FieldLabel}" />
+                            <Slider x:Name="HeightSlider" Grid.Column="1" Minimum="300" Maximum="1200" TickFrequency="20"
+                                    IsSnapToTickEnabled="True" ValueChanged="Slider_Changed" />
+                            <TextBlock x:Name="HeightText" Grid.Column="2" FontSize="12" VerticalAlignment="Center"
+                                       HorizontalAlignment="Right" Foreground="{DynamicResource TextSecondaryBrush}" />
+                        </Grid>
+                        <Grid Margin="0,0,0,4">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="86" /><ColumnDefinition Width="*" /><ColumnDefinition Width="46" />
+                            </Grid.ColumnDefinitions>
+                            <TextBlock Grid.Column="0" Text="字号" Style="{StaticResource FieldLabel}" />
+                            <Slider x:Name="FontSlider" Grid.Column="1" Minimum="11" Maximum="24" TickFrequency="1"
+                                    IsSnapToTickEnabled="True" ValueChanged="Slider_Changed" />
+                            <TextBlock x:Name="FontText" Grid.Column="2" FontSize="12" VerticalAlignment="Center"
+                                       HorizontalAlignment="Right" Foreground="{DynamicResource TextSecondaryBrush}" />
+                        </Grid>
+
+                        <CheckBox x:Name="CloseOnDeactivateCheck" Content="失去焦点时自动关闭（钉住的窗口除外）"
+                                  Style="{StaticResource RowCheck}" Click="Setting_Changed" />
+                        <CheckBox x:Name="AutoCopyCheck" Content="翻译完成后自动复制第一个结果"
+                                  Style="{StaticResource RowCheck}" Click="Setting_Changed" />
+                        <CheckBox x:Name="KeepInputCheck" Content="输入翻译时保留上次的内容"
+                                  Style="{StaticResource RowCheck}" Click="Setting_Changed" />
+                    </StackPanel>
+                </Border>
+            </StackPanel>
+        </ScrollViewer>
+
+        <!-- ============ 快捷键 ============ -->
+        <ScrollViewer x:Name="PageShortcuts" Grid.Column="1" VerticalScrollBarVisibility="Auto" Padding="22,20,22,24"
+                      Visibility="Collapsed">
+            <StackPanel>
+                <TextBlock Text="快捷键" FontSize="18" FontWeight="SemiBold" Foreground="{DynamicResource TextBrush}" Margin="0,0,0,6" />
+                <TextBlock Margin="0,0,0,14" FontSize="11.5" TextWrapping="Wrap" Foreground="{DynamicResource TextTertiaryBrush}"
+                           Text="点「录制」后按下组合键（至少包含 Ctrl / Alt / Shift / Win 之一，或使用 F1~F12）；Esc 取消录制，Backspace 清除绑定。" />
+
+                <Border Style="{StaticResource Card}">
+                    <ItemsControl x:Name="HotkeyList">
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate>
+                                <Grid Margin="0,0,0,10">
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="*" />
+                                        <ColumnDefinition Width="Auto" />
+                                    </Grid.ColumnDefinitions>
+                                    <StackPanel Grid.Column="0">
+                                        <TextBlock Text="{Binding Title}" FontSize="12.5" Foreground="{DynamicResource TextBrush}" />
+                                        <TextBlock Text="{Binding Detail}" FontSize="11" Foreground="{DynamicResource TextTertiaryBrush}"
+                                                   Margin="0,2,0,0" TextWrapping="Wrap" />
+                                        <TextBlock Text="{Binding Message}" FontSize="11" Foreground="{DynamicResource WarnBrush}"
+                                                   Margin="0,3,0,0"
+                                                   Visibility="{Binding Message, Converter={StaticResource N2V}}" />
+                                    </StackPanel>
+                                    <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
+                                        <Button Content="{Binding Label}" Style="{StaticResource SecondaryButton}"
+                                                MinWidth="128" Click="Record_Click" />
+                                        <Button Style="{StaticResource IconButton}" Click="ClearHotkey_Click" ToolTip="清除绑定"
+                                                Margin="4,0,0,0">
+                                            <Path Data="{x:Static local:Icons.Close}" Stretch="Uniform" Width="11" Height="11"
+                                                  Stroke="{DynamicResource TextTertiaryBrush}" StrokeThickness="1.6"
+                                                  StrokeStartLineCap="Round" StrokeLineJoin="Round" />
+                                        </Button>
+                                    </StackPanel>
+                                </Grid>
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                </Border>
+
+                <Border Style="{StaticResource Card}">
+                    <StackPanel>
+                        <TextBlock Text="翻译窗口内" Style="{StaticResource SectionTitle}" />
+                        <TextBlock FontSize="12" TextWrapping="Wrap" Foreground="{DynamicResource TextSecondaryBrush}"
+                                   Text="回车 / Shift+回车：翻译 / 换行&#x0a;Esc：关闭窗口&#x0a;Ctrl+P：钉住窗口&#x0a;Ctrl+R：重新翻译&#x0a;Ctrl+S：收藏&#x0a;Ctrl+K：清空输入&#x0a;Ctrl+1 … Ctrl+9：复制第 N 个结果&#x0a;Ctrl+Y / Ctrl+,：历史记录 / 偏好设置" />
+                    </StackPanel>
+                </Border>
+            </StackPanel>
+        </ScrollViewer>
+
+        <!-- ============ 服务 ============ -->
+        <Grid x:Name="PageServices" Grid.Column="1" Visibility="Collapsed">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="262" />
+                <ColumnDefinition Width="*" />
+            </Grid.ColumnDefinitions>
+
+            <Grid Grid.Column="0" Margin="14,20,0,14">
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="Auto" />
+                    <RowDefinition Height="*" />
+                    <RowDefinition Height="Auto" />
+                </Grid.RowDefinitions>
+                <TextBlock Grid.Row="0" Text="翻译服务" FontSize="15" FontWeight="SemiBold"
+                           Foreground="{DynamicResource TextBrush}" Margin="2,0,0,10" />
+
+                <Border Grid.Row="1" Background="{DynamicResource CardBrush}" BorderBrush="{DynamicResource CardBorderBrush}"
+                        BorderThickness="1" CornerRadius="10">
+                    <ListBox x:Name="ServiceList" Background="Transparent" BorderThickness="0" Padding="5"
+                             SelectionChanged="ServiceList_SelectionChanged"
+                             ScrollViewer.HorizontalScrollBarVisibility="Disabled">
+                        <ListBox.ItemContainerStyle>
+                            <Style TargetType="ListBoxItem">
+                                <Setter Property="HorizontalContentAlignment" Value="Stretch" />
+                                <Setter Property="Padding" Value="0" />
+                                <Setter Property="Margin" Value="0,0,0,2" />
+                                <Setter Property="Template">
+                                    <Setter.Value>
+                                        <ControlTemplate TargetType="ListBoxItem">
+                                            <Border x:Name="bd" Background="Transparent" CornerRadius="8" Padding="7,6">
+                                                <ContentPresenter />
+                                            </Border>
+                                            <ControlTemplate.Triggers>
+                                                <Trigger Property="IsMouseOver" Value="True">
+                                                    <Setter TargetName="bd" Property="Background" Value="#0F1F2225" />
+                                                </Trigger>
+                                                <Trigger Property="IsSelected" Value="True">
+                                                    <Setter TargetName="bd" Property="Background" Value="#1F2F6BFF" />
+                                                </Trigger>
+                                            </ControlTemplate.Triggers>
+                                        </ControlTemplate>
+                                    </Setter.Value>
+                                </Setter>
+                            </Style>
+                        </ListBox.ItemContainerStyle>
+                        <ListBox.ItemTemplate>
+                            <DataTemplate>
+                                <Grid>
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="Auto" />
+                                        <ColumnDefinition Width="*" />
+                                        <ColumnDefinition Width="Auto" />
+                                    </Grid.ColumnDefinitions>
+                                    <Border Grid.Column="0" Width="24" Height="24" CornerRadius="7"
+                                            Background="{Binding Type, Converter={StaticResource SvcColor}}" VerticalAlignment="Center">
+                                        <Path Data="{Binding Type, Converter={StaticResource SvcIcon}}" Stretch="Uniform"
+                                              Width="14" Height="14" Stroke="White" StrokeThickness="1.4"
+                                              StrokeStartLineCap="Round" StrokeEndLineCap="Round" StrokeLineJoin="Round" />
+                                    </Border>
+                                    <StackPanel Grid.Column="1" Margin="9,0,6,0" VerticalAlignment="Center">
+                                        <TextBlock Text="{Binding Name}" FontSize="12.5" TextTrimming="CharacterEllipsis"
+                                                   Foreground="{DynamicResource TextBrush}" />
+                                        <TextBlock Text="{Binding Subtitle}" FontSize="10.5" TextTrimming="CharacterEllipsis"
+                                                   Foreground="{DynamicResource TextTertiaryBrush}" />
+                                    </StackPanel>
+                                    <CheckBox Grid.Column="2" IsChecked="{Binding Enabled, Mode=TwoWay}"
+                                              VerticalAlignment="Center" Click="ServiceEnabled_Click" />
+                                </Grid>
+                            </DataTemplate>
+                        </ListBox.ItemTemplate>
+                    </ListBox>
+                </Border>
+
+                <StackPanel Grid.Row="2" Orientation="Horizontal" Margin="0,10,0,0">
+                    <Button x:Name="AddServiceButton" Content="+ 添加" Style="{StaticResource SecondaryButton}" Click="AddService_Click">
+                        <Button.ContextMenu>
+                            <ContextMenu x:Name="AddMenu" />
+                        </Button.ContextMenu>
+                    </Button>
+                    <Button Content="复制一份" Style="{StaticResource SecondaryButton}" Click="DuplicateService_Click" Margin="6,0,0,0" />
+                    <Button Content="删除" Style="{StaticResource SecondaryButton}" Click="DeleteService_Click" Margin="6,0,0,0" />
+                </StackPanel>
+            </Grid>
+
+            <ScrollViewer Grid.Column="1" VerticalScrollBarVisibility="Auto" Padding="18,20,22,24">
+                <StackPanel x:Name="EditorPanel">
+                    <TextBlock x:Name="EditorPlaceholder" Text="选择左侧的服务进行编辑"
+                               FontSize="12.5" Foreground="{DynamicResource TextTertiaryBrush}" Margin="2,10,0,0" />
+
+                    <StackPanel x:Name="EditorForm" Visibility="Collapsed">
+                        <TextBlock x:Name="EditorTitle" FontSize="18" FontWeight="SemiBold"
+                                   Foreground="{DynamicResource TextBrush}" Margin="0,0,0,14" />
+
+                        <Border Style="{StaticResource Card}">
+                            <StackPanel>
+                                <TextBlock Text="基础" Style="{StaticResource SectionTitle}" />
+                                <Grid Margin="0,0,0,8">
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="92" /><ColumnDefinition Width="*" />
+                                    </Grid.ColumnDefinitions>
+                                    <TextBlock Grid.Column="0" Text="名称" Style="{StaticResource FieldLabel}" />
+                                    <TextBox x:Name="NameBox" Grid.Column="1" Style="{StaticResource FieldTextBox}"
+                                             TextChanged="Service_Changed" />
+                                </Grid>
+                                <Grid Margin="0,0,0,8" x:Name="ProviderRow">
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="92" /><ColumnDefinition Width="*" />
+                                    </Grid.ColumnDefinitions>
+                                    <TextBlock Grid.Column="0" Text="服务商" Style="{StaticResource FieldLabel}" />
+                                    <ComboBox x:Name="ProviderCombo" Grid.Column="1" Style="{StaticResource FieldComboBox}"
+                                              SelectionChanged="Provider_Changed" />
+                                </Grid>
+                                <Grid Margin="0,0,0,8" x:Name="PurposeRow">
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="92" /><ColumnDefinition Width="*" />
+                                    </Grid.ColumnDefinitions>
+                                    <TextBlock Grid.Column="0" Text="AI 用途" Style="{StaticResource FieldLabel}" />
+                                    <ComboBox x:Name="PurposeCombo" Grid.Column="1" Style="{StaticResource FieldComboBox}"
+                                              SelectionChanged="Purpose_Changed" />
+                                </Grid>
+                                <TextBlock x:Name="PurposeSummary" FontSize="11.5" TextWrapping="Wrap" Margin="92,0,0,0"
+                                           Foreground="{DynamicResource TextTertiaryBrush}" />
+                                <CheckBox x:Name="ManualTriggerCheck" Content="手动触发（默认折叠，点一下才请求）"
+                                          Style="{StaticResource RowCheck}" Margin="92,8,0,0" Click="Setting_Changed" />
+                                <TextBlock x:Name="TypeHint" FontSize="11.5" TextWrapping="Wrap" Margin="0,8,0,0"
+                                           Foreground="{DynamicResource TextTertiaryBrush}" />
+                            </StackPanel>
+                        </Border>
+
+                        <Border Style="{StaticResource Card}" x:Name="EndpointCard">
+                            <StackPanel>
+                                <TextBlock Text="接口" Style="{StaticResource SectionTitle}" />
+                                <Grid Margin="0,0,0,8">
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="92" /><ColumnDefinition Width="*" />
+                                    </Grid.ColumnDefinitions>
+                                    <TextBlock Grid.Column="0" Text="API Key" Style="{StaticResource FieldLabel}" />
+                                    <TextBox x:Name="KeyBox" Grid.Column="1" Style="{StaticResource FieldTextBox}"
+                                             TextChanged="Service_Changed" />
+                                </Grid>
+                                <Grid Margin="0,0,0,8">
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="92" /><ColumnDefinition Width="*" />
+                                    </Grid.ColumnDefinitions>
+                                    <TextBlock Grid.Column="0" Text="接口地址" Style="{StaticResource FieldLabel}" />
+                                    <TextBox x:Name="BaseUrlBox" Grid.Column="1" Style="{StaticResource FieldTextBox}"
+                                             TextChanged="Service_Changed" />
+                                </Grid>
+                                <Grid Margin="0,0,0,8">
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="92" /><ColumnDefinition Width="*" />
+                                    </Grid.ColumnDefinitions>
+                                    <TextBlock Grid.Column="0" Text="模型" Style="{StaticResource FieldLabel}" />
+                                    <TextBox x:Name="ModelBox" Grid.Column="1" Style="{StaticResource FieldTextBox}"
+                                             TextChanged="Service_Changed" />
+                                </Grid>
+                                <Grid Margin="0,0,0,8" x:Name="RegionRow" Visibility="Collapsed">
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="92" /><ColumnDefinition Width="*" />
+                                    </Grid.ColumnDefinitions>
+                                    <TextBlock Grid.Column="0" Text="区域 Region" Style="{StaticResource FieldLabel}" />
+                                    <TextBox x:Name="RegionBox" Grid.Column="1" Style="{StaticResource FieldTextBox}"
+                                             TextChanged="Service_Changed" />
+                                </Grid>
+                                <Grid Margin="0,0,0,8">
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="92" /><ColumnDefinition Width="*" />
+                                        <ColumnDefinition Width="Auto" /><ColumnDefinition Width="52" />
+                                    </Grid.ColumnDefinitions>
+                                    <TextBlock Grid.Column="0" Text="温度" Style="{StaticResource FieldLabel}" />
+                                    <Slider x:Name="TempSlider" Grid.Column="1" Minimum="0" Maximum="2" TickFrequency="0.05"
+                                            ValueChanged="Temp_Changed" Margin="0,0,10,0" />
+                                    <CheckBox x:Name="SendTempCheck" Grid.Column="2" Content="发送" FontSize="11.5"
+                                              VerticalAlignment="Center" Margin="0,0,10,0" Click="Setting_Changed" />
+                                    <TextBlock x:Name="TempText" Grid.Column="3" FontSize="12" VerticalAlignment="Center"
+                                               HorizontalAlignment="Right" Foreground="{DynamicResource TextSecondaryBrush}" />
+                                </Grid>
+                                <Grid>
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="92" /><ColumnDefinition Width="*" />
+                                    </Grid.ColumnDefinitions>
+                                    <TextBlock Grid.Column="0" Text="最大 Tokens" Style="{StaticResource FieldLabel}" />
+                                    <TextBox x:Name="MaxTokensBox" Grid.Column="1" Style="{StaticResource FieldTextBox}"
+                                             TextChanged="Service_Changed" />
+                                </Grid>
+                                <Grid Margin="0,8,0,0" x:Name="ExtraBodyRow" Visibility="Collapsed">
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="92" /><ColumnDefinition Width="*" />
+                                    </Grid.ColumnDefinitions>
+                                    <TextBlock Grid.Column="0" Text="附加请求体" Style="{StaticResource FieldLabel}"
+                                               VerticalAlignment="Top" Margin="0,6,10,0" />
+                                    <TextBox x:Name="ExtraBodyBox" Grid.Column="1" Style="{StaticResource FieldTextBox}"
+                                             MinHeight="52" AcceptsReturn="True" VerticalScrollBarVisibility="Auto"
+                                             TextWrapping="Wrap" FontFamily="Cascadia Mono, Consolas"
+                                             TextChanged="Service_Changed" />
+                                </Grid>
+                            </StackPanel>
+                        </Border>
+
+                        <Border Style="{StaticResource Card}" x:Name="PromptCard">
+                            <StackPanel>
+                                <TextBlock Text="提示词" Style="{StaticResource SectionTitle}" />
+                                <TextBlock FontSize="11.5" Margin="0,0,0,10" TextWrapping="Wrap"
+                                           Foreground="{DynamicResource TextTertiaryBrush}"
+                                           Text="可用变量：{text} 原文 · {from} / {to} 语言的英文名 · {from_zh} / {to_zh} 语言的中文名。提示词里没有 {text} 时，原文会自动追加到末尾。" />
+
+                                <TextBlock Text="系统提示词" FontSize="12" Foreground="{DynamicResource TextSecondaryBrush}" Margin="0,0,0,4" />
+                                <TextBox x:Name="SystemPromptBox" Style="{StaticResource FieldTextBox}" MinHeight="64"
+                                         AcceptsReturn="True" TextWrapping="Wrap" VerticalScrollBarVisibility="Auto"
+                                         TextChanged="Service_Changed" Margin="0,0,0,10" />
+
+                                <TextBlock Text="用户提示词" FontSize="12" Foreground="{DynamicResource TextSecondaryBrush}" Margin="0,0,0,4" />
+                                <TextBox x:Name="UserPromptBox" Style="{StaticResource FieldTextBox}" MinHeight="72"
+                                         AcceptsReturn="True" TextWrapping="Wrap" VerticalScrollBarVisibility="Auto"
+                                         TextChanged="Service_Changed" Margin="0,0,0,10" />
+
+                                <TextBlock Text="单词提示词（原文是单个词 / 短语时优先使用，留空则沿用用户提示词）"
+                                           FontSize="12" Foreground="{DynamicResource TextSecondaryBrush}" Margin="0,0,0,4" />
+                                <TextBox x:Name="WordPromptBox" Style="{StaticResource FieldTextBox}" MinHeight="72"
+                                         AcceptsReturn="True" TextWrapping="Wrap" VerticalScrollBarVisibility="Auto"
+                                         TextChanged="Service_Changed" />
+                            </StackPanel>
+                        </Border>
+                    </StackPanel>
+                </StackPanel>
+            </ScrollViewer>
+        </Grid>
+
+        <!-- ============ 高级 ============ -->
+        <ScrollViewer x:Name="PageAdvanced" Grid.Column="1" VerticalScrollBarVisibility="Auto" Padding="22,20,22,24"
+                      Visibility="Collapsed">
+            <StackPanel>
+                <TextBlock Text="高级" FontSize="18" FontWeight="SemiBold" Foreground="{DynamicResource TextBrush}" Margin="0,0,0,16" />
+
+                <Border Style="{StaticResource Card}">
+                    <StackPanel>
+                        <TextBlock Text="取词与文本处理" Style="{StaticResource SectionTitle}" />
+                        <CheckBox x:Name="CopyFallbackCheck" Content="取词失败时模拟 Ctrl+C 获取选中文本（自动恢复剪贴板）"
+                                  Style="{StaticResource RowCheck}" Click="Setting_Changed" />
+                        <CheckBox x:Name="TrimCheck" Content="去除首尾空白" Style="{StaticResource RowCheck}" Click="Setting_Changed" />
+                        <CheckBox x:Name="SplitIdentifiersCheck" Content="拆分代码标识符（getUserName → get user name）"
+                                  Style="{StaticResource RowCheck}" Click="Setting_Changed" />
+                        <CheckBox x:Name="MergeLinesCheck" Content="合并段落内的换行（PDF 复制的文本）"
+                                  Style="{StaticResource RowCheck}" Click="Setting_Changed" />
+                    </StackPanel>
+                </Border>
+
+                <Border Style="{StaticResource Card}">
+                    <StackPanel>
+                        <TextBlock Text="截图 OCR" Style="{StaticResource SectionTitle}" />
+                        <CheckBox x:Name="OcrMergeCheck" Content="将同一段落的多行合并" Style="{StaticResource RowCheck}" Click="Setting_Changed" />
+                        <CheckBox x:Name="OcrHudCheck" Content="静默 OCR 完成后显示提示" Style="{StaticResource RowCheck}" Click="Setting_Changed" />
+                        <TextBlock Text="优先识别语言" FontSize="12" Foreground="{DynamicResource TextSecondaryBrush}" Margin="0,10,0,6" />
+                        <ItemsControl x:Name="OcrLangList">
+                            <ItemsControl.ItemsPanel>
+                                <ItemsPanelTemplate>
+                                    <WrapPanel />
+                                </ItemsPanelTemplate>
+                            </ItemsControl.ItemsPanel>
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate>
+                                    <CheckBox Content="{Binding Label}" IsChecked="{Binding IsChecked, Mode=TwoWay}"
+                                              Margin="0,0,16,6" FontSize="12.5" Click="OcrLang_Click" />
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+                        <TextBlock x:Name="OcrAvailable" FontSize="11.5" TextWrapping="Wrap" Margin="0,6,0,0"
+                                   Foreground="{DynamicResource TextTertiaryBrush}" />
+                    </StackPanel>
+                </Border>
+
+                <Border Style="{StaticResource Card}">
+                    <StackPanel>
+                        <TextBlock Text="历史记录" Style="{StaticResource SectionTitle}" />
+                        <CheckBox x:Name="HistoryEnabledCheck" Content="保存翻译历史" Style="{StaticResource RowCheck}" Click="Setting_Changed" />
+                        <Grid Margin="0,8,0,0">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="Auto" /><ColumnDefinition Width="*" />
+                            </Grid.ColumnDefinitions>
+                            <TextBlock Grid.Column="0" Text="最多保留" Style="{StaticResource FieldLabel}" />
+                            <ComboBox x:Name="HistoryLimitCombo" Grid.Column="1" MaxWidth="160" HorizontalAlignment="Left"
+                                      Style="{StaticResource FieldComboBox}" SelectionChanged="HistoryLimit_Changed" />
+                        </Grid>
+                        <StackPanel Orientation="Horizontal" Margin="0,10,0,0">
+                            <TextBlock x:Name="HistoryCount" FontSize="12" VerticalAlignment="Center"
+                                       Foreground="{DynamicResource TextSecondaryBrush}" />
+                            <Button Content="查看…" Style="{StaticResource SecondaryButton}" Margin="12,0,0,0" Click="OpenHistory_Click" />
+                            <Button Content="清空未收藏" Style="{StaticResource SecondaryButton}" Margin="6,0,0,0" Click="ClearHistory_Click" />
+                        </StackPanel>
+                    </StackPanel>
+                </Border>
+
+                <Border Style="{StaticResource Card}">
+                    <StackPanel>
+                        <TextBlock Text="配置与数据" Style="{StaticResource SectionTitle}" />
+                        <StackPanel Orientation="Horizontal">
+                            <Button Content="导出配置…" Style="{StaticResource SecondaryButton}" Click="ExportSettings_Click" />
+                            <Button Content="导入配置…" Style="{StaticResource SecondaryButton}" Margin="6,0,0,0" Click="ImportSettings_Click" />
+                            <Button Content="打开数据目录" Style="{StaticResource SecondaryButton}" Margin="6,0,0,0" Click="OpenData_Click" />
+                        </StackPanel>
+                        <TextBlock x:Name="DataPathText" FontSize="11.5" Margin="0,10,0,0" TextWrapping="Wrap"
+                                   Foreground="{DynamicResource TextTertiaryBrush}" />
+                    </StackPanel>
+                </Border>
+
+                <Border Style="{StaticResource Card}">
+                    <StackPanel>
+                        <TextBlock Text="关于" Style="{StaticResource SectionTitle}" />
+                        <TextBlock x:Name="AboutText" FontSize="12" TextWrapping="Wrap" Foreground="{DynamicResource TextSecondaryBrush}" />
+                    </StackPanel>
+                </Border>
+            </StackPanel>
+        </ScrollViewer>
+    </Grid>
+</Window>
