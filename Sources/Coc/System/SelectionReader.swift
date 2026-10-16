@@ -107,16 +107,24 @@ enum SelectionReader {
 
     static func viaAccessibility() -> String? {
         guard Permissions.accessibilityGranted else { return nil }
-        let system = AXUIElementCreateSystemWide()
-        AXUIElementSetMessagingTimeout(system, 0.3)
-        var focused: CFTypeRef?
-        guard AXUIElementCopyAttributeValue(system, kAXFocusedUIElementAttribute as CFString, &focused) == .success,
-              let focused, CFGetTypeID(focused) == AXUIElementGetTypeID() else { return nil }
-        let element = focused as! AXUIElement
-        AXUIElementSetMessagingTimeout(element, 0.3)
-        var value: CFTypeRef?
-        guard AXUIElementCopyAttributeValue(element, kAXSelectedTextAttribute as CFString, &value) == .success else { return nil }
-        return value as? String
+        // 新系统上系统级元素取焦点会直接返回 kAXErrorCannotComplete，先从前台应用取，失败再退回系统级
+        var roots: [AXUIElement] = []
+        if let front = NSWorkspace.shared.frontmostApplication, front.processIdentifier != getpid() {
+            roots.append(AXUIElementCreateApplication(front.processIdentifier))
+        }
+        roots.append(AXUIElementCreateSystemWide())
+        for root in roots {
+            AXUIElementSetMessagingTimeout(root, 0.3)
+            var focused: CFTypeRef?
+            guard AXUIElementCopyAttributeValue(root, kAXFocusedUIElementAttribute as CFString, &focused) == .success,
+                  let focused, CFGetTypeID(focused) == AXUIElementGetTypeID() else { continue }
+            let element = focused as! AXUIElement
+            AXUIElementSetMessagingTimeout(element, 0.3)
+            var value: CFTypeRef?
+            guard AXUIElementCopyAttributeValue(element, kAXSelectedTextAttribute as CFString, &value) == .success else { continue }
+            return value as? String
+        }
+        return nil
     }
 
     @MainActor
