@@ -26,16 +26,19 @@ struct ShortcutRecorder: View {
             }
             .buttonStyle(.plain)
 
-            if combo != nil && !recording {
-                Button {
-                    settings.setCombo(nil, for: action)
-                    HotkeyManager.shared.reload()
-                } label: {
-                    Image(systemName: "xmark.circle.fill").foregroundStyle(.tertiary)
-                }
-                .buttonStyle(.plain)
-                .help("清除快捷键")
+            // 始终占位：未设置或录制中时隐藏，避免录制按钮左右错位
+            let canClear = combo != nil && !recording
+            Button {
+                settings.setCombo(nil, for: action)
+                HotkeyManager.shared.reload()
+            } label: {
+                Image(systemName: "xmark.circle.fill").foregroundStyle(.tertiary)
             }
+            .buttonStyle(.plain)
+            .help("清除快捷键")
+            .opacity(canClear ? 1 : 0)
+            .disabled(!canClear)
+            .accessibilityHidden(!canClear)
             if let message {
                 Text(message).font(.system(size: 11)).foregroundStyle(.orange)
             }

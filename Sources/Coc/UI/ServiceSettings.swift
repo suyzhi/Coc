@@ -391,6 +391,8 @@ struct ServiceEditor: View {
             TextEditor(text: text)
                 .font(.system(size: 12, design: mono ? .monospaced : .default))
                 .scrollContentBackground(.hidden)
+                // 内容未超出时也会常驻一条空滚动条轨道，隐藏掉（仍可滚动）
+                .scrollIndicators(.never)
                 .padding(4)
                 .frame(minHeight: height)
                 .background(RoundedRectangle(cornerRadius: 6).fill(Color.primary.opacity(0.04)))

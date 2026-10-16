@@ -49,7 +49,8 @@ final class SettingsTabController: NSTabViewController {
     override func viewDidLoad() {
         super.viewDidLoad()
         tabStyle = .toolbar
-        transitionOptions = [.crossfade, .allowUserInteraction]
+        // 不用系统 crossfade：它按旧尺寸截取旧页面快照，窗口尺寸变化时快照错位、与新页面叠在一起
+        transitionOptions = [.allowUserInteraction]
         canPropagateSelectedChildViewControllerTitle = false
         for tab in SettingsTab.allCases {
             let host = NSHostingController(rootView: tab.view.frame(width: tab.size.width, height: tab.size.height))
@@ -71,12 +72,14 @@ final class SettingsTabController: NSTabViewController {
         guard let item = tabViewItem, let window = view.window,
               let tab = SettingsTab(rawValue: item.identifier as? String ?? "") else { return }
         window.title = tab.title
-        // 保持窗口顶边不动，动画调整到新标签页的尺寸
-        let contentRect = window.frameRect(forContentRect: NSRect(origin: .zero, size: tab.size))
-        var frame = window.frame
-        frame.origin.y += frame.height - contentRect.height
-        frame.size = contentRect.size
-        window.setFrame(frame, display: true, animate: window.isVisible)
+        // 窗口尺寸由 NSTabViewController 按 preferredContentSize 自动调整；
+        // 再叠加自定义的窗口帧动画会与之冲突，过渡中出现错位的工具栏背景和分隔线
+        guard window.isVisible, let content = item.view else { return }
+        content.alphaValue = 0
+        NSAnimationContext.runAnimationGroup { ctx in
+            ctx.duration = 0.18
+            content.animator().alphaValue = 1
+        }
     }
 }
 
