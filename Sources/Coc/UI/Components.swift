@@ -18,7 +18,8 @@ struct GrowingTextView: NSViewRepresentable {
     func makeNSView(context: Context) -> NSScrollView {
         let scroll = NSScrollView()
         scroll.drawsBackground = false
-        scroll.hasVerticalScroller = true
+        // 仅在超过最大高度时才显示滚动条（见 recalcHeight），避免滚动条占位改变文字宽度引起反复重排
+        scroll.hasVerticalScroller = false
         scroll.autohidesScrollers = true
         scroll.borderType = .noBorder
         scroll.scrollerStyle = .overlay
@@ -93,10 +94,20 @@ struct GrowingTextView: NSViewRepresentable {
 
         func recalcHeight() {
             guard let tv = textView, let lm = tv.layoutManager, let tc = tv.textContainer else { return }
+            // 文本视图宽度始终与可见区域一致（自动伸缩只按差值调整，初始宽度不对时会一直偏窄）
+            if let scroll = tv.enclosingScrollView {
+                let w = scroll.contentSize.width
+                if w > 0, abs(tv.frame.width - w) > 0.5 { tv.setFrameSize(NSSize(width: w, height: tv.frame.height)) }
+            }
             lm.ensureLayout(for: tc)
             let used = lm.usedRect(for: tc).height + tv.textContainerInset.height * 2
             let minH = (tv.font?.boundingRectForFont.height ?? 18) + 4
             let h = min(max(used, minH), parent.maxHeight)
+            let overflow = used > parent.maxHeight
+            if let scroll = tv.enclosingScrollView, scroll.hasVerticalScroller != overflow {
+                scroll.hasVerticalScroller = overflow
+                scroll.scrollerStyle = .overlay
+            }
             if abs(parent.height - h) > 0.5 {
                 DispatchQueue.main.async {
                     self.parent.height = h

@@ -180,6 +180,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
             w.toolbarStyle = .preference
             w.isReleasedWhenClosed = false
             w.setContentSize(SettingsTab.general.size)
+            // 默认标签页在窗口创建前就已选中，不会触发 didSelect，需要手动设置标题
+            w.title = SettingsTab.general.title
             w.center()
             settingsWindow = w
             settingsTabs = tabs

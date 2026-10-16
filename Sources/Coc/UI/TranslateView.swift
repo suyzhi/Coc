@@ -17,6 +17,8 @@ struct TranslateView: View {
     var body: some View {
         VStack(spacing: 0) {
             toolbar
+            // 内容宽度固定为窗口宽度：滚动条出现/消失时不改变宽度，避免文字重排 → 高度变化 → 窗口反复伸缩闪烁
+            GeometryReader { geo in
             ScrollView(.vertical) {
                 VStack(spacing: 8) {
                     sourceBox
@@ -31,12 +33,14 @@ struct TranslateView: View {
                 .padding(.horizontal, 10)
                 .padding(.bottom, 10)
                 .padding(.top, 2)
+                .frame(width: geo.size.width)
                 .measureHeight { h in
                     let total = h + Self.toolbarHeight
                     if abs(vm.contentHeight - total) > 0.5 { vm.contentHeight = total }
                 }
             }
             .scrollIndicators(.automatic)
+            }
         }
         .background(VisualEffectBackground())
         .ignoresSafeArea()
