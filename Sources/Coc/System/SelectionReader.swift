@@ -143,6 +143,17 @@ final class PasteboardWatcher {
         t.tolerance = 0.1
         RunLoop.main.add(t, forMode: .common)
         timer = t
+        // 切到别的应用后，之前那次复制就不再算作“刚选中的文本”
+        NSWorkspace.shared.notificationCenter.addObserver(
+            forName: NSWorkspace.didActivateApplicationNotification, object: nil, queue: .main
+        ) { note in
+            let pid = (note.userInfo?[NSWorkspace.applicationUserInfoKey] as? NSRunningApplication)?.processIdentifier
+            MainActor.assumeIsolated {
+                let w = PasteboardWatcher.shared
+                w.poll()
+                if pid != w.changedPID { w.changedAt = nil }
+            }
+        }
     }
 
     private func poll() {
@@ -164,7 +175,8 @@ final class PasteboardWatcher {
         changedAt = nil
     }
 
-    /// 剪贴板在 `within` 秒内被 pid 对应的应用改写过、且还没被取用时返回其文本；每次改动只取用一次。
+    /// 剪贴板在 `within` 秒内被 pid 对应的应用改写过、之后没切换过应用、且还没被取用时返回其文本；
+    /// 每次改动只取用一次。
     func recentText(from pid: pid_t, within: TimeInterval) -> String? {
         poll()
         guard let changedAt, changedPID == pid, Date().timeIntervalSince(changedAt) <= within,
@@ -256,7 +268,7 @@ enum SelectionReader {
             return t
         }
         if let target, isTerminal(target),
-           let t = PasteboardWatcher.shared.recentText(from: target.processIdentifier, within: 10), !blank(t) {
+           let t = PasteboardWatcher.shared.recentText(from: target.processIdentifier, within: 60), !blank(t) {
             trace.append("→terminal-clipboard(\(t.count))")
             return t
         }
