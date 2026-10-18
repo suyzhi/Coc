@@ -346,6 +346,11 @@ enum SelectionReader {
             let err = AXUIElementCopyAttributeValue(root, kAXFocusedUIElementAttribute as CFString, &focusedRef)
             guard err == .success, let focused = AX.element(focusedRef) else {
                 trace.append("focus-err=\(err.rawValue)")
+                // Safari 等点击网页里不可聚焦的正文后没有焦点元素，选区在窗口里的 AXWebArea 上
+                if root !== system, let web = webArea(in: root), let (text, how) = selection(in: web) {
+                    trace.append("ax:webarea-\(how)")
+                    return text
+                }
                 continue
             }
             AXUIElementSetMessagingTimeout(focused, 0.25)
@@ -363,6 +368,20 @@ enum SelectionReader {
             }
             trace.append("ax-empty")
             return nil
+        }
+        return nil
+    }
+
+    /// 在应用的焦点窗口里广度优先查找第一个 AXWebArea（最多访问 300 个元素）。
+    private static func webArea(in app: AXUIElement) -> AXUIElement? {
+        guard let window = AX.element(AX.attr(app, kAXFocusedWindowAttribute)) else { return nil }
+        var queue = [window]
+        var head = 0
+        while head < queue.count, head < 300 {
+            let e = queue[head]
+            head += 1
+            if (AX.attr(e, kAXRoleAttribute) as? String) == "AXWebArea" { return e }
+            queue += AX.children(e)
         }
         return nil
     }
@@ -388,22 +407,45 @@ enum SelectionReader {
         return nil
     }
 
+    /// 应用切到前台时就提前打开辅助功能树：Chromium 建树是异步的，等到按快捷键时才打开，第一次会读不到。
+    @MainActor
+    static func startObserving() {
+        NSWorkspace.shared.notificationCenter.addObserver(
+            forName: NSWorkspace.didActivateApplicationNotification, object: nil, queue: .main
+        ) { note in
+            guard let app = note.userInfo?[NSWorkspace.applicationUserInfoKey] as? NSRunningApplication,
+                  app.processIdentifier != getpid() else { return }
+            MainActor.assumeIsolated {
+                guard Permissions.accessibilityGranted else { return }
+                var trace: [String] = []
+                enableAccessibilityTree(AXUIElementCreateApplication(app.processIdentifier), app: app, trace: &trace)
+                if !trace.isEmpty {
+                    SelectionLog.write("activate app=\(app.bundleIdentifier ?? "?") " + trace.joined(separator: " "))
+                }
+            }
+        }
+    }
+
     /// Electron 应用要设置 AXManualAccessibility、Chromium 浏览器要设置 AXEnhancedUserInterface
     /// 才会生成网页内容的辅助功能树；只对这两类应用设置一次，避免影响其它应用的窗口动画。
     @MainActor
     private static func enableAccessibilityTree(_ el: AXUIElement, app: NSRunningApplication, trace: inout [String]) {
         let pid = app.processIdentifier
         guard !axEnabledPIDs.contains(pid) else { return }
-        axEnabledPIDs.insert(pid)
+        let attribute: String
         switch engine(of: app) {
-        case .electron:
-            let r = AXUIElementSetAttributeValue(el, "AXManualAccessibility" as CFString, kCFBooleanTrue)
-            trace.append("electron-ax=\(r.rawValue)")
-        case .chromium:
-            let r = AXUIElementSetAttributeValue(el, "AXEnhancedUserInterface" as CFString, kCFBooleanTrue)
-            trace.append("chromium-ax=\(r.rawValue)")
+        case .electron: attribute = "AXManualAccessibility"
+        case .chromium: attribute = "AXEnhancedUserInterface"
         case .native:
-            break
+            axEnabledPIDs.insert(pid)
+            return
+        }
+        AXUIElementSetMessagingTimeout(el, 0.25)
+        let r = AXUIElementSetAttributeValue(el, attribute as CFString, kCFBooleanTrue)
+        trace.append("\(attribute)=\(r.rawValue)")
+        // Chromium 设置成功也会返回“未实现”；应用刚启动还没就绪时返回其它错误，下次再试
+        if r == .success || r == .notImplemented || r == .attributeUnsupported {
+            axEnabledPIDs.insert(pid)
         }
     }
 

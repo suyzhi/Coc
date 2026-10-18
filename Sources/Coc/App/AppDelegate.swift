@@ -26,6 +26,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         HotkeyManager.shared.onTrigger = { [weak self] action in self?.perform(action) }
         HotkeyManager.shared.reload()
         PasteboardWatcher.shared.start()
+        SelectionReader.startObserving()
         // 快捷键设置变化时重新注册
         AppSettings.shared.$data
             .map(\.hotkeys)
