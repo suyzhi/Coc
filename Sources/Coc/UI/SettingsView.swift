@@ -291,7 +291,7 @@ struct AdvancedSettings: View {
     var body: some View {
         Form {
             Section {
-                Toggle("取词失败时模拟 ⌘C 获取选中文本（自动恢复剪贴板）", isOn: $s.data.useCopyFallback)
+                Toggle("取词失败时通过「拷贝」获取选中文本（菜单拷贝 / 模拟 ⌘C，自动恢复剪贴板）", isOn: $s.data.useCopyFallback)
                 Toggle("去除首尾空白", isOn: $s.data.trimWhitespace)
                 Toggle("拆分代码标识符（getUserName → get user name）", isOn: $s.data.splitIdentifiers)
                 Toggle("合并段落内的换行（PDF 复制的文本）", isOn: $s.data.mergeLineBreaks)

@@ -260,9 +260,11 @@ final class TranslationViewModel: ObservableObject {
 }
 
 enum Clipboard {
+    @MainActor
     static func copy(_ text: String) {
         let pb = NSPasteboard.general
         pb.clearContents()
         pb.setString(text, forType: .string)
+        PasteboardWatcher.shared.ignoreOwnWrite()
     }
 }
