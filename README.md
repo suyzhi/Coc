@@ -51,11 +51,31 @@
 
 > 只装了命令行工具时，macOS 27 SDK 缺少 SwiftUI 宏插件，脚本会自动改用 26.x SDK 编译。
 
-自检（不启动界面，检查文本处理、语言检测和各服务连通性）：
+自检与单元测试：
 
 ```bash
-.build/release/Coc --selftest
+.build/release/Coc --selftest  # 不启动界面，检查文本处理、语言检测和各服务连通性
+swift test                     # 运行各模块单元测试（仅装 CLT 时需按 build.sh 指定 26.x SDK）
 ```
+
+## 项目架构
+
+项目按 Swift Package 多 Target 分层模块化，依赖单向流动（无循环依赖）：
+
+```text
+Coc (可执行入口)
+ ├── CocUI       — 窗口、SwiftUI 视图、ViewModel、Toast 与通用组件
+ ├── CocSystem   — 辅助功能取词、全局快捷键、剪贴板监听、截图 OCR、语音朗读、系统权限
+ ├── CocServices — TranslationProvider 协议、TranslatorHub、HTTP/SSE、提示词渲染与各翻译服务
+ └── CocCore     — 语言与检测、文本预处理、核心数据模型与预设、本地配置与历史存储
+```
+
+- `Sources/CocCore/`：纯领域模型、语言检测、文本预处理与持久化（无 AppKit/SwiftUI 依赖）
+- `Sources/CocServices/`：翻译服务与网络层；新增服务只需在 `Providers/` 实现 `TranslationProvider` 并在 `TranslatorHub` 注册
+- `Sources/CocSystem/`：macOS 系统能力封装，仅依赖 `CocCore`
+- `Sources/CocUI/`：翻译面板、偏好设置、历史记录、引导页及通用控件，通过回调与主程序解耦
+- `Sources/Coc/`：应用组装层（`AppDelegate`、`WindowManager`、`ActionCoordinator`、`StatusBarController`、`SelfTest`）
+- `Tests/CocTests/`：覆盖 `CocCore`、`CocServices`、`CocSystem` 的单元测试
 
 ## 首次使用
 
