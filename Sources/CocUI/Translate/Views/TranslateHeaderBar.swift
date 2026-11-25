@@ -3,7 +3,7 @@ import CocCore
 
 /// 翻译面板顶栏：模式标识、语言切换胶囊与滑移液滴控制按钮组。
 struct TranslateHeaderBar: View {
-    private enum ToolbarControl: Hashable { case pin, favorite, more, close }
+    private enum ToolbarControl: Hashable { case pin, favorite, settings, close }
 
     @ObservedObject var vm: TranslationViewModel
     @ObservedObject var settings: AppSettings
@@ -14,8 +14,6 @@ struct TranslateHeaderBar: View {
     @Namespace private var toolbarHoverNS
     @State private var hoveredControl: ToolbarControl?
     @State private var swapTurns = 0.0
-
-    private var splitMode: Bool { settings.data.splitCompareMode }
 
     var body: some View {
         HStack(spacing: 8) {
@@ -107,39 +105,13 @@ struct TranslateHeaderBar: View {
             }
             .symbolEffect(.bounce, value: vm.favorite)
 
-            Menu {
-                Button("历史记录与收藏", systemImage: "clock.arrow.circlepath") { onOpenHistory() }
-                Button("偏好设置…", systemImage: "gearshape") { onOpenSettings() }
-                Divider()
-                Button(
-                    splitMode ? "切换为标签聚焦（⌘\\）" : "切换为分栏对比（⌘\\）",
-                    systemImage: splitMode ? "rectangle" : "rectangle.split.2x1"
-                ) {
-                    withAnimation(.spring(response: 0.34, dampingFraction: 0.82)) {
-                        settings.data.splitCompareMode.toggle()
-                    }
-                }
-            } label: {
-                let hovered = hoveredControl == .more
-                Image(systemName: "ellipsis")
-                    .font(.system(size: 12, weight: .semibold))
-                    .foregroundStyle(hovered ? Color.primary : Color.primary.opacity(0.74))
-                    .scaleEffect(hovered ? 1.08 : 1.0)
-                    .frame(width: 28, height: 26)
-                    .background {
-                        if hovered {
-                            SlidingLiquidDroplet()
-                                .matchedGeometryEffect(id: "toolbarHoverDroplet", in: toolbarHoverNS)
-                                .transition(.scale(scale: 0.72).combined(with: .opacity))
-                        }
-                    }
-                    .contentShape(Capsule())
+            toolbarControlButton(
+                id: .settings,
+                symbol: "gearshape",
+                help: "偏好设置（⌘,）"
+            ) {
+                onOpenSettings()
             }
-            .menuStyle(.borderlessButton)
-            .menuIndicator(.hidden)
-            .fixedSize()
-            .onHover { entering in updateToolbarHover(.more, entering: entering) }
-            .help("更多")
 
             toolbarControlButton(
                 id: .close,

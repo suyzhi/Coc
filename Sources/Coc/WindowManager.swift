@@ -37,12 +37,14 @@ final class WindowManager {
                 onOpenWelcome: { [weak self] in self?.openWelcome() }
             )
             let w = NSWindow(contentViewController: tabs)
-            w.styleMask = [.titled, .closable, .miniaturizable]
-            w.toolbarStyle = .preference
+            w.styleMask = [.titled, .closable, .miniaturizable, .resizable, .fullSizeContentView]
+            w.titlebarAppearsTransparent = true
+            w.titleVisibility = .hidden
+            w.isMovableByWindowBackground = true
             w.isReleasedWhenClosed = false
-            w.setContentSize(SettingsTab.general.size)
-            // 默认标签页在窗口创建前就已选中，不会触发 didSelect，需要手动设置标题
-            w.title = SettingsTab.general.title
+            w.setContentSize(SettingsTab.windowSize)
+            w.minSize = NSSize(width: 760, height: 540)
+            w.title = "Coc 偏好设置"
             w.center()
             settingsWindow = w
             settingsTabs = tabs

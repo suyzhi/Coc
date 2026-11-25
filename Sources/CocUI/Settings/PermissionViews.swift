@@ -2,7 +2,7 @@ import SwiftUI
 import Combine
 import CocSystem
 
-// MARK: - 权限提示横幅
+// MARK: - 权限提示卡片（温润琥珀玻璃警示风）
 
 struct PermissionBanner: View {
     @State private var ax = Permissions.accessibilityGranted
@@ -12,25 +12,44 @@ struct PermissionBanner: View {
     var body: some View {
         Group {
             if !ax || !screen {
-                VStack(alignment: .leading, spacing: 10) {
-                    Label("还有权限未生效", systemImage: "lock.shield.fill")
-                        .font(.headline)
-                        .foregroundStyle(.orange)
-                    if !ax {
-                        PermissionRow(title: "辅助功能", detail: "划词翻译、划词替换需要", accessibility: true)
+                VStack(alignment: .leading, spacing: 11) {
+                    HStack(spacing: 8) {
+                        Image(systemName: "lock.shield.fill")
+                            .font(.system(size: 14, weight: .semibold))
+                            .foregroundStyle(.orange)
+                        Text("还有权限未生效")
+                            .font(.system(size: 13.5, weight: .semibold))
+                            .foregroundStyle(.primary)
+                        Spacer()
                     }
-                    if !screen {
-                        PermissionRow(title: "屏幕录制", detail: "截图翻译、截图 OCR 需要", accessibility: false)
+
+                    VStack(spacing: 8) {
+                        if !ax {
+                            PermissionRow(title: "辅助功能", detail: "划词翻译、划词替换需要", accessibility: true)
+                        }
+                        if !ax && !screen {
+                            SettingsRowDivider(inset: 0)
+                        }
+                        if !screen {
+                            PermissionRow(title: "屏幕录制", detail: "截图翻译、截图 OCR 需要", accessibility: false)
+                        }
                     }
-                    Text("如果系统设置里已经打开了 Coc 却仍显示未生效：说明那是旧版本留下的授权记录。点「重置授权」清除后，在弹出的系统设置里重新打开即可。屏幕录制开启后需重启 Coc。")
-                        .font(.caption)
+
+                    Text("若系统设置中已打开仍未生效，说明是旧版授权残留：点击「重置授权」清除后在弹出窗口重新开启即可；屏幕录制开启后需重启生效。")
+                        .font(.system(size: 11))
                         .foregroundStyle(.secondary)
                         .fixedSize(horizontal: false, vertical: true)
                 }
-                .padding(12)
+                .padding(14)
                 .frame(maxWidth: .infinity, alignment: .leading)
-                .background(RoundedRectangle(cornerRadius: 10, style: .continuous).fill(Color.orange.opacity(0.1)))
-                .overlay(RoundedRectangle(cornerRadius: 10, style: .continuous).strokeBorder(Color.orange.opacity(0.25)))
+                .background(
+                    RoundedRectangle(cornerRadius: 14, style: .continuous)
+                        .fill(Color.orange.opacity(0.10))
+                )
+                .overlay(
+                    RoundedRectangle(cornerRadius: 14, style: .continuous)
+                        .strokeBorder(Color.orange.opacity(0.28), lineWidth: 0.75)
+                )
                 .transition(.move(edge: .top).combined(with: .opacity))
             }
         }
@@ -50,13 +69,13 @@ struct PermissionRow: View {
     let accessibility: Bool
 
     var body: some View {
-        HStack(spacing: 6) {
-            VStack(alignment: .leading, spacing: 1) {
-                Text(title).font(.system(size: 12, weight: .medium))
-                Text(detail).font(.caption).foregroundStyle(.secondary)
+        HStack(spacing: 8) {
+            VStack(alignment: .leading, spacing: 2) {
+                Text(title).font(.system(size: 12.5, weight: .semibold))
+                Text(detail).font(.system(size: 11)).foregroundStyle(.secondary)
             }
-            Spacer()
-            Button("去开启") {
+            Spacer(minLength: 8)
+            SettingsPillButton(title: "去开启", tint: .orange, prominent: true) {
                 if accessibility {
                     Permissions.requestAccessibility()
                     Permissions.openAccessibilitySettings()
@@ -65,13 +84,16 @@ struct PermissionRow: View {
                     Permissions.openScreenRecordingSettings()
                 }
             }
-            Button("重置授权") { Permissions.resetAndRequest(accessibility: accessibility) }
-                .help("清除系统里失效的旧授权记录，然后重新授权")
+            SettingsPillButton(title: "重置授权") {
+                Permissions.resetAndRequest(accessibility: accessibility)
+            }
+            .help("清除系统里失效的旧授权记录，然后重新授权")
             if !accessibility {
-                Button("重启生效") { Permissions.relaunch() }
-                    .help("开启屏幕录制后需要重启 Coc")
+                SettingsPillButton(title: "重启生效") {
+                    Permissions.relaunch()
+                }
+                .help("开启屏幕录制后需要重启 Coc")
             }
         }
-        .controlSize(.small)
     }
 }

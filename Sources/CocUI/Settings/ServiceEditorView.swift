@@ -2,7 +2,7 @@ import SwiftUI
 import CocCore
 import CocServices
 
-/// 单个服务的配置编辑表单。
+/// 单个服务的配置编辑面板（卡片化设计，支持连通性测试与提示词预设）。
 struct ServiceEditor: View {
     @Binding var config: ServiceConfig
     @ObservedObject var settings = AppSettings.shared
@@ -16,141 +16,269 @@ struct ServiceEditor: View {
     private var purposeID: String { PromptPreset.match(config)?.id ?? "custom" }
 
     var body: some View {
-        Form {
-            header
-            switch config.type {
-            case .google:
-                note("使用 Google 翻译网页接口，无需 API Key。国内网络可能需要代理（跟随系统代理）。")
-            case .apple:
-                note("macOS 内置离线翻译（macOS 26+）。首次使用请到「系统设置 → 通用 → 语言与地区 → 翻译语言」下载语言包。")
-            case .deepl:
-                Section("DeepL API") {
-                    APIKeyField(apiKey: $config.apiKey)
-                    TextField("接口地址", text: $config.baseURL, prompt: Text("留空按 Key 类型自动选择"))
+        ScrollView {
+            VStack(alignment: .leading, spacing: 16) {
+                headerCard
+
+                switch config.type {
+                case .google:
+                    infoCard(
+                        icon: "globe",
+                        tint: .blue,
+                        text: "使用 Google 翻译网页接口，无需 API Key。若当前网络环境无法直连，将自动跟随系统代理。"
+                    )
+                case .apple:
+                    infoCard(
+                        icon: "apple.logo",
+                        tint: .gray,
+                        text: "macOS 内置离线翻译（macOS 26+）。首次使用请前往「系统设置 → 通用 → 语言与地区 → 翻译语言」下载所需语言包。"
+                    )
+                case .deepl:
+                    SettingsCard(title: "DeepL API") {
+                        SettingsRow(title: "API Key") {
+                            APIKeyField(apiKey: $config.apiKey)
+                                .frame(maxWidth: 260)
+                        }
+                        SettingsRowDivider()
+                        SettingsRow(title: "接口地址", detail: "留空时自动识别 Free / Pro Key") {
+                            TextField("", text: $config.baseURL, prompt: Text("自动选择"))
+                                .textFieldStyle(.roundedBorder)
+                                .frame(maxWidth: 240)
+                        }
+                    }
+                case .openai, .claude:
+                    connectionCard
+                    purposeCard
+                    advancedCard
                 }
-            case .openai, .claude:
-                connection
-                purpose
-                advanced
             }
+            .padding(.horizontal, 22)
+            .padding(.top, 24)
+            .padding(.bottom, 26)
         }
-        .formStyle(.grouped)
+        .scrollIndicators(.automatic)
         .onAppear { editPrompts = purposeID == "custom" }
     }
 
-    // MARK: - 头部：名称、启用、测试
+    // MARK: - 头部：名称、启用、连通测试
 
-    private var header: some View {
-        Section {
-            HStack(spacing: 12) {
-                ServiceBadge(type: config.type, size: 38)
-                VStack(alignment: .leading, spacing: 2) {
-                    TextField("", text: $config.name, prompt: Text("名称"))
-                        .labelsHidden()
-                        .textFieldStyle(.plain)
-                        .font(.system(size: 17, weight: .semibold))
-                    Text(config.type.title).font(.caption).foregroundStyle(.secondary)
-                }
-                Spacer()
-                Button {
-                    runTest()
-                } label: {
-                    HStack(spacing: 4) {
-                        if testing { ProgressView().controlSize(.small) } else { Image(systemName: "bolt.fill") }
-                        Text("测试")
+    private var headerCard: some View {
+        SettingsCard {
+            VStack(alignment: .leading, spacing: 12) {
+                HStack(spacing: 12) {
+                    ServiceBadge(type: config.type, size: 42)
+                    VStack(alignment: .leading, spacing: 2) {
+                        TextField("", text: $config.name, prompt: Text("服务名称"))
+                            .labelsHidden()
+                            .textFieldStyle(.plain)
+                            .font(.system(size: 17, weight: .bold))
+                        Text(config.type.title)
+                            .font(.system(size: 11.5))
+                            .foregroundStyle(.secondary)
                     }
+                    Spacer(minLength: 8)
+                    Button {
+                        runTest()
+                    } label: {
+                        HStack(spacing: 5) {
+                            if testing {
+                                ProgressView().controlSize(.mini)
+                            } else {
+                                Image(systemName: "bolt.fill")
+                                    .font(.system(size: 10.5, weight: .bold))
+                            }
+                            Text(testing ? "测试中" : "测试")
+                                .font(.system(size: 12, weight: .semibold))
+                        }
+                        .foregroundStyle(.primary)
+                        .padding(.horizontal, 12)
+                        .padding(.vertical, 6)
+                        .liquidGlassCapsule(tint: Color.accentColor.opacity(0.18), prominent: true)
+                    }
+                    .buttonStyle(PressableStyle())
+                    .disabled(testing)
+
+                    Toggle("", isOn: $config.enabled.animation(.snappy))
+                        .labelsHidden()
+                        .toggleStyle(.switch)
                 }
-                .disabled(testing)
-                Toggle("", isOn: $config.enabled.animation(.snappy)).labelsHidden().toggleStyle(.switch)
-            }
-            if let testResult {
-                HStack(alignment: .top, spacing: 6) {
-                    Image(systemName: testOK ? "checkmark.circle.fill" : "xmark.octagon.fill")
-                        .foregroundStyle(testOK ? .green : .red)
-                    Text(testResult)
-                        .font(.callout)
-                        .textSelection(.enabled)
-                        .fixedSize(horizontal: false, vertical: true)
-                    Spacer(minLength: 0)
+
+                if let testResult {
+                    HStack(alignment: .top, spacing: 8) {
+                        Image(systemName: testOK ? "checkmark.circle.fill" : "xmark.octagon.fill")
+                            .font(.system(size: 13))
+                            .foregroundStyle(testOK ? .green : .red)
+                            .padding(.top, 1)
+                        Text(testResult)
+                            .font(.system(size: 12))
+                            .foregroundStyle(.primary.opacity(0.9))
+                            .textSelection(.enabled)
+                            .fixedSize(horizontal: false, vertical: true)
+                        Spacer(minLength: 0)
+                    }
+                    .padding(10)
+                    .background(
+                        RoundedRectangle(cornerRadius: 10, style: .continuous)
+                            .fill((testOK ? Color.green : Color.red).opacity(0.10))
+                    )
+                    .overlay(
+                        RoundedRectangle(cornerRadius: 10, style: .continuous)
+                            .strokeBorder((testOK ? Color.green : Color.red).opacity(0.24), lineWidth: 0.7)
+                    )
+                    .transition(.move(edge: .top).combined(with: .opacity))
                 }
-                .transition(.move(edge: .top).combined(with: .opacity))
             }
+            .padding(14)
         }
         .animation(.snappy, value: testResult)
     }
 
-    private func note(_ text: String) -> some View {
-        Section { Text(text).font(.callout).foregroundStyle(.secondary) }
+    private func infoCard(icon: String, tint: Color, text: String) -> some View {
+        SettingsCard {
+            HStack(alignment: .top, spacing: 12) {
+                Image(systemName: icon)
+                    .font(.system(size: 13, weight: .semibold))
+                    .foregroundStyle(.white)
+                    .frame(width: 26, height: 26)
+                    .background(RoundedRectangle(cornerRadius: 7, style: .continuous).fill(tint.gradient))
+                Text(text)
+                    .font(.system(size: 12.5))
+                    .foregroundStyle(.secondary)
+                    .lineSpacing(3)
+                    .fixedSize(horizontal: false, vertical: true)
+                Spacer(minLength: 0)
+            }
+            .padding(14)
+        }
     }
 
-    // MARK: - 连接
+    // MARK: - 连接配置
 
-    private var connection: some View {
-        Section("连接") {
+    private var connectionCard: some View {
+        SettingsCard(title: "连接配置") {
             if config.type == .openai {
-                Picker("服务商", selection: Binding<String>(
-                    get: { ProviderPreset.matching(config)?.id ?? "custom" },
-                    set: { id in
-                        guard let p = ProviderPreset.ai.first(where: { $0.id == id }), p.type == .openai else { return }
-                        // 一次性写回：@Binding 在闭包中读到的是快照，逐字段赋值会互相覆盖
-                        var c = config
-                        c.applyProvider(p)
-                        config = c
-                    })) {
-                    ForEach(ProviderPreset.ai.filter { $0.type == .openai }) { Text($0.name).tag($0.id) }
+                SettingsRow(title: "服务商预设") {
+                    Picker("", selection: Binding<String>(
+                        get: { ProviderPreset.matching(config)?.id ?? "custom" },
+                        set: { id in
+                            guard let p = ProviderPreset.ai.first(where: { $0.id == id }), p.type == .openai else { return }
+                            var c = config
+                            c.applyProvider(p)
+                            config = c
+                        })) {
+                        ForEach(ProviderPreset.ai.filter { $0.type == .openai }) { Text($0.name).tag($0.id) }
+                    }
+                    .labelsHidden()
+                    .frame(width: 190)
                 }
+                SettingsRowDivider()
                 if ProviderPreset.matching(config) == nil {
-                    TextField("接口地址", text: $config.baseURL, prompt: Text("https://example.com/v1"))
+                    SettingsRow(title: "接口地址") {
+                        TextField("", text: $config.baseURL, prompt: Text("https://example.com/v1"))
+                            .textFieldStyle(.roundedBorder)
+                            .frame(maxWidth: 250)
+                    }
+                    SettingsRowDivider()
                 }
             }
-            APIKeyField(apiKey: $config.apiKey)
-            HStack {
-                TextField("模型", text: $config.model)
-                let models = ProviderPreset.matching(config)?.models ?? []
-                if !models.isEmpty {
-                    Menu("") {
-                        ForEach(models, id: \.self) { m in Button(m) { config.model = m } }
+
+            SettingsRow(title: "API Key") {
+                APIKeyField(apiKey: $config.apiKey)
+                    .frame(maxWidth: 250)
+            }
+            SettingsRowDivider()
+            SettingsRow(title: "模型名称") {
+                HStack(spacing: 6) {
+                    TextField("", text: $config.model, prompt: Text("输入模型 ID"))
+                        .textFieldStyle(.roundedBorder)
+                        .frame(maxWidth: 215)
+                    let models = ProviderPreset.matching(config)?.models ?? []
+                    if !models.isEmpty {
+                        Menu {
+                            ForEach(models, id: \.self) { m in Button(m) { config.model = m } }
+                        } label: {
+                            Image(systemName: "chevron.up.chevron.down")
+                                .font(.system(size: 10.5, weight: .semibold))
+                                .foregroundStyle(.secondary)
+                                .frame(width: 24, height: 22)
+                                .background(RoundedRectangle(cornerRadius: 6).fill(Color.primary.opacity(0.06)))
+                        }
+                        .menuStyle(.borderlessButton)
+                        .menuIndicator(.hidden)
+                        .fixedSize()
+                        .help("选择常用模型")
                     }
-                    .menuStyle(.borderlessButton)
-                    .fixedSize()
                 }
             }
         }
     }
 
-    // MARK: - 用途（提示词）
+    // MARK: - AI 用途与提示词
 
-    private var purpose: some View {
-        Section {
-            Picker("用途", selection: Binding<String>(
-                get: { purposeID },
-                set: { applyPurpose($0) })) {
-                ForEach(PromptPreset.all) { Text($0.title).tag($0.id) }
-                Text("自定义").tag("custom")
-            }
-            .pickerStyle(.segmented)
-            .labelsHidden()
-
-            if let preset = PromptPreset.match(config) {
-                Text(preset.summary).font(.callout).foregroundStyle(.secondary)
-                    .transition(.opacity)
-            }
-            Toggle("仅在点击时请求（窗口中默认折叠，适合解释、润色等）", isOn: $config.manualTrigger)
-
-            DisclosureGroup("编辑提示词", isExpanded: $editPrompts.animation(.snappy)) {
-                VStack(alignment: .leading, spacing: 10) {
-                    PromptTextArea(title: "系统提示词", text: $config.systemPrompt, height: 60)
-                    PromptTextArea(title: "用户提示词", text: $config.userPrompt, height: 80)
-                    PromptTextArea(title: "单词 / 短语时使用（留空则同上）", text: $config.wordPrompt, height: 70)
-                    Text("变量：{text} 原文 · {from} / {to} 语言英文名 · {from_zh} / {to_zh} 中文名")
-                        .font(.caption).foregroundStyle(.secondary)
+    private var purposeCard: some View {
+        SettingsCard(title: "AI 用途与提示词") {
+            VStack(alignment: .leading, spacing: 10) {
+                Picker("用途", selection: Binding<String>(
+                    get: { purposeID },
+                    set: { applyPurpose($0) })) {
+                    ForEach(PromptPreset.all) { Text($0.title).tag($0.id) }
+                    Text("自定义").tag("custom")
                 }
-                .padding(.top, 6)
+                .pickerStyle(.segmented)
+                .labelsHidden()
+
+                if let preset = PromptPreset.match(config) {
+                    Text(preset.summary)
+                        .font(.system(size: 12))
+                        .foregroundStyle(.secondary)
+                        .transition(.opacity)
+                }
             }
-        } header: {
-            Text("用途")
+            .padding(.horizontal, 14)
+            .padding(.vertical, 12)
+            .animation(.snappy, value: purposeID)
+
+            SettingsRowDivider()
+
+            SettingsRow(
+                title: "仅点击标签时请求",
+                detail: "不在默认翻译时自动消耗 Token，适合解释、润色等按需服务"
+            ) {
+                Toggle("", isOn: $config.manualTrigger)
+                    .labelsHidden()
+                    .toggleStyle(.switch)
+            }
+
+            SettingsRowDivider()
+
+            DisclosureGroup(isExpanded: $editPrompts.animation(.snappy)) {
+                VStack(alignment: .leading, spacing: 10) {
+                    PromptTextArea(title: "系统提示词", text: $config.systemPrompt, height: 64)
+                    PromptTextArea(title: "用户提示词", text: $config.userPrompt, height: 84)
+                    PromptTextArea(title: "单词 / 短语专用提示词（留空则沿用上方）", text: $config.wordPrompt, height: 72)
+
+                    HStack(spacing: 5) {
+                        Text("可用变量")
+                            .font(.system(size: 11))
+                            .foregroundStyle(.secondary)
+                        ForEach(["{text}", "{from}", "{to}", "{from_zh}", "{to_zh}"], id: \.self) { token in
+                            Text(token)
+                                .font(.system(size: 10.5, weight: .medium, design: .monospaced))
+                                .foregroundStyle(.secondary)
+                                .padding(.horizontal, 5)
+                                .padding(.vertical, 2)
+                                .background(RoundedRectangle(cornerRadius: 4).fill(Color.primary.opacity(0.06)))
+                        }
+                    }
+                }
+                .padding(.top, 10)
+            } label: {
+                Text("自定义提示词")
+                    .font(.system(size: 13, weight: .medium))
+            }
+            .padding(.horizontal, 14)
+            .padding(.vertical, 10)
         }
-        .animation(.snappy, value: purposeID)
     }
 
     private func applyPurpose(_ id: String) {
@@ -163,37 +291,65 @@ struct ServiceEditor: View {
         config = c
     }
 
-    private var advanced: some View {
-        Section {
-            DisclosureGroup("高级参数", isExpanded: $showAdvanced.animation(.snappy)) {
-                VStack(alignment: .leading, spacing: 10) {
+    // MARK: - 高级参数
+
+    private var advancedCard: some View {
+        SettingsCard {
+            DisclosureGroup(isExpanded: $showAdvanced.animation(.snappy)) {
+                VStack(alignment: .leading, spacing: 12) {
                     if config.type == .claude || ProviderPreset.matching(config) != nil {
-                        LabeledContent("接口地址") {
-                            TextField("", text: $config.baseURL).multilineTextAlignment(.trailing)
-                        }
-                    }
-                    Toggle("发送 temperature", isOn: $config.sendTemperature)
-                    if config.sendTemperature {
                         HStack {
-                            Slider(value: $config.temperature, in: 0...1.5, step: 0.05)
-                            Text(String(format: "%.2f", config.temperature)).monospacedDigit().frame(width: 38)
+                            Text("接口地址").font(.system(size: 12.5))
+                            Spacer()
+                            TextField("", text: $config.baseURL)
+                                .textFieldStyle(.roundedBorder)
+                                .frame(maxWidth: 250)
                         }
                     }
+
+                    HStack {
+                        Text("发送 temperature").font(.system(size: 12.5))
+                        Spacer()
+                        Toggle("", isOn: $config.sendTemperature)
+                            .labelsHidden()
+                            .toggleStyle(.switch)
+                    }
+
+                    if config.sendTemperature {
+                        HStack(spacing: 10) {
+                            Slider(value: $config.temperature, in: 0...1.5, step: 0.05)
+                            SettingsValueBadge(text: String(format: "%.2f", config.temperature))
+                        }
+                    }
+
                     if config.type == .claude {
-                        Text("Claude Opus 5 / Sonnet 5 不接受 temperature，建议关闭。").font(.caption).foregroundStyle(.secondary)
+                        Text("Claude Opus 5 / Sonnet 5 不接受 temperature 参数，建议保持关闭。")
+                            .font(.system(size: 11))
+                            .foregroundStyle(.secondary)
                     }
-                    LabeledContent("最大输出 tokens") {
-                        TextField("", value: $config.maxTokens, format: .number).frame(width: 90)
+
+                    HStack {
+                        Text("最大输出 tokens").font(.system(size: 12.5))
+                        Spacer()
+                        TextField("", value: $config.maxTokens, format: .number)
+                            .textFieldStyle(.roundedBorder)
+                            .frame(width: 96)
                     }
+
                     PromptTextArea(
                         title: #"附加请求体 JSON，例如 {"enable_thinking": false}"#,
                         text: $config.extraBody,
-                        height: 40,
+                        height: 44,
                         monospaced: true
                     )
                 }
-                .padding(.top, 6)
+                .padding(.top, 10)
+            } label: {
+                Text("高级请求参数")
+                    .font(.system(size: 13, weight: .medium))
             }
+            .padding(.horizontal, 14)
+            .padding(.vertical, 10)
         }
     }
 

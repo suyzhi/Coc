@@ -6,18 +6,28 @@ struct APIKeyField: View {
     @State private var revealed = false
 
     var body: some View {
-        HStack {
+        HStack(spacing: 6) {
             Group {
                 if revealed {
-                    TextField("API Key", text: $apiKey)
+                    TextField("", text: $apiKey, prompt: Text("sk-…"))
                 } else {
-                    SecureField("API Key", text: $apiKey)
+                    SecureField("", text: $apiKey, prompt: Text("sk-…"))
                 }
             }
-            Button { revealed.toggle() } label: {
+            .textFieldStyle(.roundedBorder)
+
+            Button {
+                withAnimation(.easeOut(duration: 0.14)) { revealed.toggle() }
+            } label: {
                 Image(systemName: revealed ? "eye.slash" : "eye")
+                    .font(.system(size: 11.5, weight: .medium))
+                    .foregroundStyle(.secondary)
+                    .frame(width: 24, height: 22)
+                    .background(RoundedRectangle(cornerRadius: 6).fill(Color.primary.opacity(0.06)))
+                    .contentShape(Rectangle())
             }
-            .buttonStyle(.borderless)
+            .buttonStyle(PressableStyle())
+            .help(revealed ? "隐藏密钥" : "显示密钥")
         }
     }
 }
@@ -30,17 +40,24 @@ struct PromptTextArea: View {
     var monospaced = false
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 4) {
-            Text(title).font(.caption).foregroundStyle(.secondary)
+        VStack(alignment: .leading, spacing: 5) {
+            Text(title)
+                .font(.system(size: 11.5, weight: .medium))
+                .foregroundStyle(.secondary)
             TextEditor(text: $text)
                 .font(.system(size: 12, design: monospaced ? .monospaced : .default))
                 .scrollContentBackground(.hidden)
-                // 内容未超出时也会常驻一条空滚动条轨道，隐藏掉（仍可滚动）
                 .scrollIndicators(.never)
-                .padding(4)
+                .padding(6)
                 .frame(minHeight: height)
-                .background(RoundedRectangle(cornerRadius: 6).fill(Color.primary.opacity(0.04)))
-                .overlay(RoundedRectangle(cornerRadius: 6).strokeBorder(Color.primary.opacity(0.1)))
+                .background(
+                    RoundedRectangle(cornerRadius: 9, style: .continuous)
+                        .fill(Color.primary.opacity(0.045))
+                )
+                .overlay(
+                    RoundedRectangle(cornerRadius: 9, style: .continuous)
+                        .strokeBorder(Color.primary.opacity(0.11), lineWidth: 0.75)
+                )
         }
     }
 }
