@@ -2,13 +2,17 @@ import Foundation
 import CocCore
 
 public enum PromptRenderer {
-    public static func render(_ template: String, _ req: TranslateRequest) -> String {
+    private static func substituteLanguageVariables(_ template: String, _ req: TranslateRequest) -> String {
         let from = req.from == .auto ? req.detected : req.from
-        var out = template
+        return template
             .replacingOccurrences(of: "{from}", with: from.promptName)
             .replacingOccurrences(of: "{to}", with: req.to.promptName)
             .replacingOccurrences(of: "{from_zh}", with: from.displayName)
             .replacingOccurrences(of: "{to_zh}", with: req.to.displayName)
+    }
+
+    public static func render(_ template: String, _ req: TranslateRequest) -> String {
+        var out = substituteLanguageVariables(template, req)
         if out.contains("{text}") {
             out = out.replacingOccurrences(of: "{text}", with: req.text)
         } else {
@@ -26,9 +30,7 @@ public enum PromptRenderer {
         } else {
             template = PromptPreset.translate.user
         }
-        let system = config.systemPrompt
-            .replacingOccurrences(of: "{from}", with: (req.from == .auto ? req.detected : req.from).promptName)
-            .replacingOccurrences(of: "{to}", with: req.to.promptName)
+        let system = substituteLanguageVariables(config.systemPrompt, req)
         return (system, render(template, req))
     }
 }

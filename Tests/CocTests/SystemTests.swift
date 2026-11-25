@@ -31,13 +31,18 @@ struct SystemTests {
         #expect(OCR.assemble(rowLines, merge: true) == "Left  Right")
     }
 
-    @Test("终端 Bundle ID 识别")
-    func terminalDetection() {
+    @Test("终端 Bundle ID 与应用内核识别")
+    func terminalAndEngineDetection() {
         #expect(SelectionReader.isTerminalBundleID("com.apple.Terminal"))
         #expect(SelectionReader.isTerminalBundleID("com.mitchellh.ghostty"))
         #expect(SelectionReader.isTerminalBundleID("com.example.myterm"))
         #expect(!SelectionReader.isTerminalBundleID("com.apple.Safari"))
         #expect(!SelectionReader.isTerminalBundleID(nil))
+
+        #expect(AppInspector.engine(forFrameworkNames: ["Electron Framework.framework"]) == .electron)
+        #expect(AppInspector.engine(forFrameworkNames: ["Google Chrome Framework.framework"]) == .chromium)
+        #expect(AppInspector.engine(forFrameworkNames: ["Arc Framework.framework"]) == .chromium)
+        #expect(AppInspector.engine(forFrameworkNames: ["Sparkle.framework"]) == .native)
     }
 
     @Test("快捷键修饰键显示与功能键判定")

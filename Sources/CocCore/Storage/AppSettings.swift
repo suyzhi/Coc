@@ -86,23 +86,32 @@ public final class AppSettings: ObservableObject {
     public static let shared = AppSettings()
 
     @Published public var data: SettingsData {
-        didSet { scheduleSave() }
+        didSet { storage.scheduleSave { [weak self] in self?.data ?? SettingsData() } }
     }
 
-    private let storageURL: URL
-    private var saveWork: DispatchWorkItem?
+    private let storage: DebouncedJSONStorage<SettingsData>
 
     public init(storageURL: URL = AppPaths.settings) {
-        self.storageURL = storageURL
-        if let raw = try? Data(contentsOf: storageURL),
-           let decoded = try? JSONDecoder().decode(SettingsData.self, from: raw) {
-            data = decoded
-        } else {
-            data = SettingsData()
-        }
+        let store = DebouncedJSONStorage<SettingsData>(
+            url: storageURL,
+            delay: 0.4,
+            makeEncoder: {
+                let enc = JSONEncoder()
+                enc.outputFormatting = [.prettyPrinted, .sortedKeys]
+                return enc
+            }
+        )
+        self.storage = store
+        self.data = store.load() ?? SettingsData()
     }
 
     public func combo(for action: HotkeyAction) -> KeyCombo? { data.hotkeys[action.rawValue] }
+
+    public var hotkeyBindings: [HotkeyAction: KeyCombo] {
+        Dictionary(uniqueKeysWithValues: HotkeyAction.allCases.compactMap { action in
+            combo(for: action).map { (action, $0) }
+        })
+    }
 
     public func setCombo(_ combo: KeyCombo?, for action: HotkeyAction) {
         data.hotkeys[action.rawValue] = combo
@@ -110,29 +119,15 @@ public final class AppSettings: ObservableObject {
 
     public var enabledServices: [ServiceConfig] { data.services.filter(\.enabled) }
 
-    private func scheduleSave() {
-        saveWork?.cancel()
-        let work = DispatchWorkItem { [weak self] in self?.saveNow() }
-        saveWork = work
-        DispatchQueue.main.asyncAfter(deadline: .now() + 0.4, execute: work)
-    }
-
     public func saveNow() {
-        let enc = JSONEncoder()
-        enc.outputFormatting = [.prettyPrinted, .sortedKeys]
-        if let raw = try? enc.encode(data) {
-            try? FileManager.default.createDirectory(at: storageURL.deletingLastPathComponent(), withIntermediateDirectories: true)
-            try? raw.write(to: storageURL, options: .atomic)
-        }
+        storage.saveNow(data)
     }
 
     public func exportSettings(to url: URL) throws {
-        let enc = JSONEncoder()
-        enc.outputFormatting = [.prettyPrinted, .sortedKeys]
-        try enc.encode(data).write(to: url, options: .atomic)
+        try storage.write(data, to: url)
     }
 
     public func importSettings(from url: URL) throws {
-        data = try JSONDecoder().decode(SettingsData.self, from: Data(contentsOf: url))
+        data = try storage.read(from: url)
     }
 }

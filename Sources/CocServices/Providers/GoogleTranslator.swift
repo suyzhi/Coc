@@ -3,13 +3,17 @@ import CocCore
 
 /// Google 翻译（免 Key 网页接口）。
 public struct GoogleTranslator: TranslationProvider {
-    public init() {}
+    private let session: URLSession
 
-    public func stream(_ req: TranslateRequest, config: ServiceConfig, emit: @Sendable (TranslationEvent) -> Void) async throws {
-        emit(.full(try await Self.translate(req)))
+    public init(session: URLSession = HTTP.session) {
+        self.session = session
     }
 
-    public static func translate(_ req: TranslateRequest) async throws -> String {
+    public func stream(_ req: TranslateRequest, config: ServiceConfig, emit: @Sendable (TranslationEvent) -> Void) async throws {
+        emit(.full(try await Self.translate(req, session: session)))
+    }
+
+    public static func translate(_ req: TranslateRequest, session: URLSession = HTTP.session) async throws -> String {
         var comps = URLComponents(string: "https://translate.googleapis.com/translate_a/single")!
         comps.queryItems = [
             .init(name: "client", value: "gtx"),
@@ -26,7 +30,7 @@ public struct GoogleTranslator: TranslationProvider {
         let q = req.text.addingPercentEncoding(withAllowedCharacters: allowed) ?? ""
         request.httpBody = "q=\(q)".data(using: .utf8)
         request.timeoutInterval = 15
-        let (data, response) = try await HTTP.session.data(for: request)
+        let (data, response) = try await session.data(for: request)
         try await HTTP.checkStatus(response) { String(decoding: data, as: UTF8.self) }
         guard let obj = try JSONSerialization.jsonObject(with: data) as? [String: Any],
               let sentences = obj["sentences"] as? [[String: Any]] else {

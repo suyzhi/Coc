@@ -1,15 +1,31 @@
 import SwiftUI
 
 /// 支持 Markdown 的结果文本视图（流式输出时在末尾显示光标）。
-struct RichText: View {
-    let text: String
-    let markdown: Bool
-    let fontSize: CGFloat
-    var weight: Font.Weight = .regular
-    var lineSpacing: CGFloat = 3.5
-    var streaming = false
+public struct RichText: View {
+    public let text: String
+    public let markdown: Bool
+    public let fontSize: CGFloat
+    public var weight: Font.Weight = .regular
+    public var lineSpacing: CGFloat = 3.5
+    public var streaming = false
 
-    var body: some View {
+    public init(
+        text: String,
+        markdown: Bool,
+        fontSize: CGFloat,
+        weight: Font.Weight = .regular,
+        lineSpacing: CGFloat = 3.5,
+        streaming: Bool = false
+    ) {
+        self.text = text
+        self.markdown = markdown
+        self.fontSize = fontSize
+        self.weight = weight
+        self.lineSpacing = lineSpacing
+        self.streaming = streaming
+    }
+
+    public var body: some View {
         Group {
             if markdown, let attr = Self.parse(text) {
                 Text(attr) + caret
@@ -30,7 +46,7 @@ struct RichText: View {
         streaming ? Text(" ▍").foregroundColor(.accentColor.opacity(0.7)) : Text("")
     }
 
-    static func parse(_ text: String) -> AttributedString? {
+    public static func parse(_ text: String) -> AttributedString? {
         // 标题行转为加粗、列表符号统一，其他交给内联 Markdown 解析
         let pre = text.split(separator: "\n", omittingEmptySubsequences: false).map { line -> String in
             let l = String(line)

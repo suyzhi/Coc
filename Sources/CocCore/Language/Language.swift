@@ -1,5 +1,4 @@
 import Foundation
-import NaturalLanguage
 
 /// 应用内部统一使用的语言代码（基于 BCP-47 的简化形式）。
 public enum Language: String, CaseIterable, Codable, Identifiable, Sendable {
@@ -80,68 +79,6 @@ public enum Language: String, CaseIterable, Codable, Identifiable, Sendable {
 
     public static var concrete: [Language] { allCases.filter { $0 != .auto } }
 
-    public var googleCode: String {
-        switch self {
-        case .auto: return "auto"
-        case .zhHans: return "zh-CN"
-        case .zhHant: return "zh-TW"
-        default: return rawValue
-        }
-    }
-
-    public var deeplSourceCode: String? {
-        switch self {
-        case .auto: return nil
-        case .zhHans, .zhHant: return "ZH"
-        default: return rawValue.uppercased()
-        }
-    }
-
-    public var deeplTargetCode: String {
-        switch self {
-        case .zhHans: return "ZH-HANS"
-        case .zhHant: return "ZH-HANT"
-        case .en: return "EN-US"
-        case .pt: return "PT-BR"
-        default: return rawValue.uppercased()
-        }
-    }
-
-    /// Vision OCR 语言代码。
-    public var visionCode: String? {
-        switch self {
-        case .auto: return nil
-        case .zhHans: return "zh-Hans"
-        case .zhHant: return "zh-Hant"
-        case .en: return "en-US"
-        case .ja: return "ja-JP"
-        case .ko: return "ko-KR"
-        case .fr: return "fr-FR"
-        case .de: return "de-DE"
-        case .es: return "es-ES"
-        case .ru: return "ru-RU"
-        case .it: return "it-IT"
-        case .pt: return "pt-BR"
-        case .ar: return "ar-SA"
-        case .th: return "th-TH"
-        case .vi: return "vi-VT"
-        case .uk: return "uk-UA"
-        default: return nil
-        }
-    }
-
-    /// 朗读语音使用的 locale。
-    public var speechCode: String {
-        switch self {
-        case .auto, .en: return "en-US"
-        case .zhHans: return "zh-CN"
-        case .zhHant: return "zh-TW"
-        case .ja: return "ja-JP"
-        case .ko: return "ko-KR"
-        default: return rawValue
-        }
-    }
-
     /// 判断两种语言是否属于同一语族（简体中文与繁体中文视为同一语族）。
     public func isSameFamily(as other: Language) -> Bool {
         let zh: Set<Language> = [.zhHans, .zhHant]
@@ -157,38 +94,5 @@ public enum Language: String, CaseIterable, Codable, Identifiable, Sendable {
     ) -> Language {
         if explicitTarget != .auto { return explicitTarget }
         return source.isSameFamily(as: primary) ? secondary : primary
-    }
-
-    public static func from(nl: NLLanguage) -> Language? {
-        switch nl {
-        case .simplifiedChinese: return .zhHans
-        case .traditionalChinese: return .zhHant
-        case .english: return .en
-        case .japanese: return .ja
-        case .korean: return .ko
-        case .french: return .fr
-        case .german: return .de
-        case .spanish: return .es
-        case .russian: return .ru
-        case .italian: return .it
-        case .portuguese: return .pt
-        case .arabic: return .ar
-        case .thai: return .th
-        case .vietnamese: return .vi
-        case .indonesian: return .id
-        case .turkish: return .tr
-        case .dutch: return .nl
-        case .polish: return .pl
-        case .ukrainian: return .uk
-        default: return nil
-        }
-    }
-
-    public static func from(googleCode code: String) -> Language? {
-        switch code.lowercased() {
-        case "zh-cn", "zh": return .zhHans
-        case "zh-tw": return .zhHant
-        default: return Language(rawValue: code.lowercased())
-        }
     }
 }

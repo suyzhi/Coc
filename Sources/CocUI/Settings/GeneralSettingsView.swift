@@ -1,10 +1,10 @@
 import SwiftUI
-import ServiceManagement
 import CocCore
+import CocSystem
 
 struct GeneralSettings: View {
     @ObservedObject var s = AppSettings.shared
-    @State private var launchAtLogin = SMAppService.mainApp.status == .enabled
+    @State private var launchAtLogin = LaunchAtLogin.isEnabled
     @State private var loginError: String?
 
     var body: some View {
@@ -16,11 +16,11 @@ struct GeneralSettings: View {
                 Toggle("登录时自动启动", isOn: $launchAtLogin)
                     .onChange(of: launchAtLogin) { _, on in
                         do {
-                            if on { try SMAppService.mainApp.register() } else { try SMAppService.mainApp.unregister() }
+                            try LaunchAtLogin.setEnabled(on)
                             loginError = nil
                         } catch {
                             loginError = error.localizedDescription
-                            launchAtLogin = SMAppService.mainApp.status == .enabled
+                            launchAtLogin = LaunchAtLogin.isEnabled
                         }
                     }
                 if let loginError { Text(loginError).font(.caption).foregroundStyle(.red) }

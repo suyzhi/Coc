@@ -28,12 +28,12 @@ public final class HotkeyManager {
 
     private func fire(_ id: UInt32) { handlers[id]?() }
 
-    /// 根据设置重新注册全部快捷键。
-    public func reload() {
+    /// 根据显式提供的快捷键映射表重新注册全部快捷键。
+    public func reload(bindings: [HotkeyAction: KeyCombo]) {
         unregisterAll()
         failures = []
         for action in HotkeyAction.allCases {
-            guard let combo = AppSettings.shared.combo(for: action) else { continue }
+            guard let combo = bindings[action] else { continue }
             let id = nextID
             nextID += 1
             var ref: EventHotKeyRef?
@@ -46,6 +46,11 @@ public final class HotkeyManager {
                 failures.append(action)
             }
         }
+    }
+
+    /// 根据当前应用设置重新注册全部快捷键。
+    public func reload() {
+        reload(bindings: AppSettings.shared.hotkeyBindings)
     }
 
     public func unregisterAll() {

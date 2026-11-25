@@ -3,13 +3,22 @@ import CocCore
 
 /// Anthropic Claude（Messages API，原生 HTTP + SSE）。
 public struct ClaudeTranslator: TranslationProvider {
-    public init() {}
+    private let session: URLSession
 
-    public func stream(_ req: TranslateRequest, config: ServiceConfig, emit: @Sendable (TranslationEvent) -> Void) async throws {
-        try await Self.stream(req, config, emit: emit)
+    public init(session: URLSession = HTTP.session) {
+        self.session = session
     }
 
-    public static func stream(_ req: TranslateRequest, _ config: ServiceConfig, emit: (TranslationEvent) -> Void) async throws {
+    public func stream(_ req: TranslateRequest, config: ServiceConfig, emit: @Sendable (TranslationEvent) -> Void) async throws {
+        try await Self.stream(req, config, session: session, emit: emit)
+    }
+
+    public static func stream(
+        _ req: TranslateRequest,
+        _ config: ServiceConfig,
+        session: URLSession = HTTP.session,
+        emit: (TranslationEvent) -> Void
+    ) async throws {
         let key = config.apiKey.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !key.isEmpty else { throw TranslateError("请先在设置中填写 Anthropic API Key") }
         let url = try HTTP.endpoint(config.baseURL, defaultBase: "https://api.anthropic.com", path: "/v1/messages")
@@ -43,7 +52,7 @@ public struct ClaudeTranslator: TranslationProvider {
         if let extra = SSE.json(config.extraBody) { body.merge(extra) { _, new in new } }
         request.httpBody = try JSONSerialization.data(withJSONObject: body)
 
-        let (bytes, response) = try await HTTP.session.bytes(for: request)
+        let (bytes, response) = try await session.bytes(for: request)
         try await HTTP.checkStatus(response) { await HTTP.readAll(bytes) }
         var got = false
         try await SSE.lines(bytes) { payload in

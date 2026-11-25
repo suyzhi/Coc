@@ -6,7 +6,6 @@ import CocServices
 struct ServiceEditor: View {
     @Binding var config: ServiceConfig
     @ObservedObject var settings = AppSettings.shared
-    @State private var showKey = false
     @State private var testing = false
     @State private var testResult: String?
     @State private var testOK = true
@@ -26,7 +25,7 @@ struct ServiceEditor: View {
                 note("macOS 内置离线翻译（macOS 26+）。首次使用请到「系统设置 → 通用 → 语言与地区 → 翻译语言」下载语言包。")
             case .deepl:
                 Section("DeepL API") {
-                    keyField
+                    APIKeyField(apiKey: $config.apiKey)
                     TextField("接口地址", text: $config.baseURL, prompt: Text("留空按 Key 类型自动选择"))
                 }
             case .openai, .claude:
@@ -84,20 +83,6 @@ struct ServiceEditor: View {
         Section { Text(text).font(.callout).foregroundStyle(.secondary) }
     }
 
-    private var keyField: some View {
-        HStack {
-            Group {
-                if showKey {
-                    TextField("API Key", text: $config.apiKey)
-                } else {
-                    SecureField("API Key", text: $config.apiKey)
-                }
-            }
-            Button { showKey.toggle() } label: { Image(systemName: showKey ? "eye.slash" : "eye") }
-                .buttonStyle(.borderless)
-        }
-    }
-
     // MARK: - 连接
 
     private var connection: some View {
@@ -118,7 +103,7 @@ struct ServiceEditor: View {
                     TextField("接口地址", text: $config.baseURL, prompt: Text("https://example.com/v1"))
                 }
             }
-            keyField
+            APIKeyField(apiKey: $config.apiKey)
             HStack {
                 TextField("模型", text: $config.model)
                 let models = ProviderPreset.matching(config)?.models ?? []
@@ -154,9 +139,9 @@ struct ServiceEditor: View {
 
             DisclosureGroup("编辑提示词", isExpanded: $editPrompts.animation(.snappy)) {
                 VStack(alignment: .leading, spacing: 10) {
-                    promptEditor("系统提示词", text: $config.systemPrompt, height: 60)
-                    promptEditor("用户提示词", text: $config.userPrompt, height: 80)
-                    promptEditor("单词 / 短语时使用（留空则同上）", text: $config.wordPrompt, height: 70)
+                    PromptTextArea(title: "系统提示词", text: $config.systemPrompt, height: 60)
+                    PromptTextArea(title: "用户提示词", text: $config.userPrompt, height: 80)
+                    PromptTextArea(title: "单词 / 短语时使用（留空则同上）", text: $config.wordPrompt, height: 70)
                     Text("变量：{text} 原文 · {from} / {to} 语言英文名 · {from_zh} / {to_zh} 中文名")
                         .font(.caption).foregroundStyle(.secondary)
                 }
@@ -200,25 +185,15 @@ struct ServiceEditor: View {
                     LabeledContent("最大输出 tokens") {
                         TextField("", value: $config.maxTokens, format: .number).frame(width: 90)
                     }
-                    promptEditor(#"附加请求体 JSON，例如 {"enable_thinking": false}"#, text: $config.extraBody, height: 40, mono: true)
+                    PromptTextArea(
+                        title: #"附加请求体 JSON，例如 {"enable_thinking": false}"#,
+                        text: $config.extraBody,
+                        height: 40,
+                        monospaced: true
+                    )
                 }
                 .padding(.top, 6)
             }
-        }
-    }
-
-    private func promptEditor(_ title: String, text: Binding<String>, height: CGFloat, mono: Bool = false) -> some View {
-        VStack(alignment: .leading, spacing: 4) {
-            Text(title).font(.caption).foregroundStyle(.secondary)
-            TextEditor(text: text)
-                .font(.system(size: 12, design: mono ? .monospaced : .default))
-                .scrollContentBackground(.hidden)
-                // 内容未超出时也会常驻一条空滚动条轨道，隐藏掉（仍可滚动）
-                .scrollIndicators(.never)
-                .padding(4)
-                .frame(minHeight: height)
-                .background(RoundedRectangle(cornerRadius: 6).fill(Color.primary.opacity(0.04)))
-                .overlay(RoundedRectangle(cornerRadius: 6).strokeBorder(Color.primary.opacity(0.1)))
         }
     }
 

@@ -8,10 +8,12 @@ import CocUI
 @MainActor
 final class ActionCoordinator {
     private let windows: WindowManager
+    private let translator: any TranslationClient
     private var translateWindow: TranslateWindowController { windows.translateWindow }
 
-    init(windows: WindowManager) {
+    init(windows: WindowManager, translator: any TranslationClient = DefaultTranslationClient.shared) {
         self.windows = windows
+        self.translator = translator
     }
 
     func perform(_ action: HotkeyAction) {
@@ -41,7 +43,7 @@ final class ActionCoordinator {
     }
 
     private func clipboardTranslate() {
-        let text = NSPasteboard.general.string(forType: .string) ?? ""
+        let text = Clipboard.readString() ?? ""
         if text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
             translateWindow.show(text: "", mode: .clipboard, translate: false, hint: "剪贴板中没有文本")
         } else {
@@ -115,7 +117,7 @@ final class ActionCoordinator {
             let req = TranslateRequest(text: text, from: .auto, detected: det, to: to, isWord: false)
             Toast.show("正在用 \(service.name) 翻译…", symbol: "hourglass")
             do {
-                let result = try await TranslatorHub.translate(service, req)
+                let result = try await translator.translate(service, req)
                 guard !result.isEmpty else { throw TranslateError("结果为空") }
                 await SelectionReader.replaceSelection(with: result)
                 Toast.show("已替换为\(to.displayName)")

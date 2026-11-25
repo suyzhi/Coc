@@ -18,7 +18,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         HotkeyManager.shared.onTrigger = { [weak self] action in
             self?.actions.perform(action)
         }
-        HotkeyManager.shared.reload()
+        HotkeyManager.shared.reload(bindings: AppSettings.shared.hotkeyBindings)
         PasteboardWatcher.shared.start()
         SelectionReader.startObserving()
 
@@ -27,7 +27,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             .map(\.hotkeys)
             .removeDuplicates()
             .dropFirst()
-            .sink { _ in DispatchQueue.main.async { HotkeyManager.shared.reload() } }
+            .sink { _ in DispatchQueue.main.async { HotkeyManager.shared.reload(bindings: AppSettings.shared.hotkeyBindings) } }
             .store(in: &cancellables)
 
         handleLaunchArguments(CommandLine.arguments)

@@ -4,7 +4,7 @@ import CocCore
 
 @Suite("CocCore 模块测试")
 struct CoreTests {
-    @Test("语言语族与自动目标语言判定")
+    @Test("语言语族、映射代码与自动目标语言判定")
     func languageFamilyAndTargetResolution() {
         #expect(Language.zhHans.isSameFamily(as: .zhHant))
         #expect(Language.zhHant.isSameFamily(as: .zhHans))
@@ -15,6 +15,15 @@ struct CoreTests {
         #expect(Language.resolveTarget(for: .en, primary: .zhHans, secondary: .en) == .zhHans)
         #expect(Language.resolveTarget(for: .ja, primary: .zhHans, secondary: .en) == .zhHans)
         #expect(Language.resolveTarget(for: .en, explicitTarget: .fr, primary: .zhHans, secondary: .en) == .fr)
+
+        #expect(Language.zhHans.googleCode == "zh-CN")
+        #expect(Language.from(googleCode: "zh-CN") == .zhHans)
+        #expect(Language.en.deeplTargetCode == "EN-US")
+        #expect(Language.auto.deeplSourceCode == nil)
+        #expect(Language.ja.visionCode == "ja-JP")
+        #expect(Language.ko.speechCode == "ko-KR")
+        #expect(TranslateMode.selection.shortTitle == "划词")
+        #expect(AppPaths.defaultBundleIdentifier == "local.sdf2014.coc")
     }
 
     @Test("本地语言检测")
@@ -74,9 +83,35 @@ struct CoreTests {
         #expect(!decodedSettings.services.isEmpty)
     }
 
-    @Test("历史记录存储：去重保留收藏、超限淘汰与 Markdown 导出")
+    @Test("通用防抖 JSON 存储与设置读写往返")
     @MainActor
-    func historyStoreBehavior() {
+    func debouncedStorageAndSettingsRoundTrip() throws {
+        let dir = FileManager.default.temporaryDirectory
+            .appendingPathComponent("coc-test-settings-\(UUID().uuidString)", isDirectory: true)
+        defer { try? FileManager.default.removeItem(at: dir) }
+
+        let file = dir.appendingPathComponent("settings.json")
+        let exported = dir.appendingPathComponent("exported.json")
+
+        let settings = AppSettings(storageURL: file)
+        settings.data.fontSize = 18
+        settings.data.splitCompareMode = true
+        settings.saveNow()
+
+        let reloaded = AppSettings(storageURL: file)
+        #expect(reloaded.data.fontSize == 18)
+        #expect(reloaded.data.splitCompareMode == true)
+
+        try reloaded.exportSettings(to: exported)
+        let imported = AppSettings(storageURL: dir.appendingPathComponent("other.json"))
+        try imported.importSettings(from: exported)
+        #expect(imported.data.fontSize == 18)
+        #expect(imported.data.splitCompareMode == true)
+    }
+
+    @Test("历史记录存储：去重保留收藏、超限淘汰与 Markdown/JSON 导出")
+    @MainActor
+    func historyStoreBehavior() throws {
         let tmp = FileManager.default.temporaryDirectory
             .appendingPathComponent("coc-test-history-\(UUID().uuidString).json")
         defer { try? FileManager.default.removeItem(at: tmp) }
@@ -106,5 +141,11 @@ struct CoreTests {
         #expect(md.contains("# Coc 翻译记录"))
         #expect(md.contains("⭐️ "))
         #expect(md.contains("> hello"))
+
+        let jsonData = try store.exportJSON(store.items)
+        let dec = JSONDecoder()
+        dec.dateDecodingStrategy = .iso8601
+        let decoded = try dec.decode([HistoryItem].self, from: jsonData)
+        #expect(decoded.count == 2)
     }
 }

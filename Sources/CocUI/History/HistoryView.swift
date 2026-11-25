@@ -145,10 +145,7 @@ public struct HistoryView: View {
             if markdown {
                 try store.exportMarkdown(list).write(to: url, atomically: true, encoding: .utf8)
             } else {
-                let enc = JSONEncoder()
-                enc.outputFormatting = [.prettyPrinted]
-                enc.dateEncodingStrategy = .iso8601
-                try enc.encode(list).write(to: url)
+                try store.exportJSON(list).write(to: url)
             }
             Toast.show("已导出 \(list.count) 条")
         } catch {

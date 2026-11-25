@@ -33,15 +33,13 @@ let package = Package(
                 .linkedFramework("Carbon"),
                 .linkedFramework("Vision"),
                 .linkedFramework("AVFoundation"),
+                .linkedFramework("ServiceManagement"),
             ]
         ),
         .target(
             name: "CocUI",
             dependencies: ["CocCore", "CocServices", "CocSystem"],
-            path: "Sources/CocUI",
-            linkerSettings: [
-                .linkedFramework("ServiceManagement"),
-            ]
+            path: "Sources/CocUI"
         ),
         .executableTarget(
             name: "Coc",
@@ -50,7 +48,7 @@ let package = Package(
         ),
         .testTarget(
             name: "CocTests",
-            dependencies: ["CocCore", "CocServices", "CocSystem"],
+            dependencies: ["CocCore", "CocServices", "CocSystem", "CocUI"],
             path: "Tests/CocTests"
         ),
     ]

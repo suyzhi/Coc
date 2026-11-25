@@ -70,12 +70,12 @@ Coc (可执行入口)
  └── CocCore     — 语言与检测、文本预处理、核心数据模型与预设、本地配置与历史存储
 ```
 
-- `Sources/CocCore/`：纯领域模型、语言检测、文本预处理与持久化（无 AppKit/SwiftUI 依赖）
-- `Sources/CocServices/`：翻译服务与网络层；新增服务只需在 `Providers/` 实现 `TranslationProvider` 并在 `TranslatorHub` 注册
-- `Sources/CocSystem/`：macOS 系统能力封装，仅依赖 `CocCore`
-- `Sources/CocUI/`：翻译面板、偏好设置、历史记录、引导页及通用控件，通过回调与主程序解耦
+- `Sources/CocCore/`：纯领域模型、语言检测与代码映射、文本预处理、通用防抖 JSON 持久化与本地存储（无 AppKit/SwiftUI 依赖）
+- `Sources/CocServices/`：`TranslationProvider` / `TranslationClient` 协议、`DefaultTranslationClient` 与 `TranslatorHub`、可注入 `URLSession` 的 HTTP/SSE 与提示词渲染；新增服务只需在 `Providers/` 实现 `TranslationProvider` 并注册
+- `Sources/CocSystem/`：macOS 系统能力封装（仅依赖 `CocCore`）：`Selection/`（应用识别、辅助功能取词、菜单拷贝、剪贴板回退、协调器）、`Clipboard/`、`Hotkey/`、`Capture/`、`Speech/`、`System/`（权限与登录自启）
+- `Sources/CocUI/`：液态玻璃设计系统（`DesignSystem/`）、通用控件（`Components/`）、翻译面板（`Translate/`，拆分状态/几何/快捷键路由与各子视图）、偏好设置（`Settings/`）、历史记录（`History/`）与引导页（`Welcome/`）
 - `Sources/Coc/`：应用组装层（`AppDelegate`、`WindowManager`、`ActionCoordinator`、`StatusBarController`、`SelfTest`）
-- `Tests/CocTests/`：覆盖 `CocCore`、`CocServices`、`CocSystem` 的单元测试
+- `Tests/CocTests/`：覆盖 `CocCore`、`CocServices`、`CocSystem`、`CocUI` 全部四个库模块的单元测试
 
 ## 首次使用
 

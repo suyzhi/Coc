@@ -6,16 +6,25 @@ public final class HistoryStore: ObservableObject {
     public static let shared = HistoryStore()
 
     @Published public private(set) var items: [HistoryItem] = []
-    private let storageURL: URL
-    private var saveWork: DispatchWorkItem?
+    private let storage: DebouncedJSONStorage<[HistoryItem]>
 
     public init(storageURL: URL = AppPaths.history) {
-        self.storageURL = storageURL
-        if let raw = try? Data(contentsOf: storageURL) {
-            let dec = JSONDecoder()
-            dec.dateDecodingStrategy = .iso8601
-            items = (try? dec.decode([HistoryItem].self, from: raw)) ?? []
-        }
+        let store = DebouncedJSONStorage<[HistoryItem]>(
+            url: storageURL,
+            delay: 0.8,
+            makeEncoder: {
+                let enc = JSONEncoder()
+                enc.dateEncodingStrategy = .iso8601
+                return enc
+            },
+            makeDecoder: {
+                let dec = JSONDecoder()
+                dec.dateDecodingStrategy = .iso8601
+                return dec
+            }
+        )
+        self.storage = store
+        self.items = store.load() ?? []
     }
 
     /// 新增或更新一条记录（同一次翻译流式完成后会多次更新同一 id）。
@@ -82,19 +91,11 @@ public final class HistoryStore: ObservableObject {
     }
 
     private func scheduleSave() {
-        saveWork?.cancel()
-        let work = DispatchWorkItem { [weak self] in self?.saveNow() }
-        saveWork = work
-        DispatchQueue.main.asyncAfter(deadline: .now() + 0.8, execute: work)
+        storage.scheduleSave { [weak self] in self?.items ?? [] }
     }
 
     public func saveNow() {
-        let enc = JSONEncoder()
-        enc.dateEncodingStrategy = .iso8601
-        if let raw = try? enc.encode(items) {
-            try? FileManager.default.createDirectory(at: storageURL.deletingLastPathComponent(), withIntermediateDirectories: true)
-            try? raw.write(to: storageURL, options: .atomic)
-        }
+        storage.saveNow(items)
     }
 
     public func exportMarkdown(_ list: [HistoryItem]) -> String {
@@ -110,5 +111,12 @@ public final class HistoryStore: ObservableObject {
             out += "---\n\n"
         }
         return out
+    }
+
+    public func exportJSON(_ list: [HistoryItem]) throws -> Data {
+        let enc = JSONEncoder()
+        enc.outputFormatting = [.prettyPrinted]
+        enc.dateEncodingStrategy = .iso8601
+        return try enc.encode(list)
     }
 }

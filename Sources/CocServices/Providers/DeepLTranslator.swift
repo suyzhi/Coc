@@ -3,13 +3,21 @@ import CocCore
 
 /// DeepL API 翻译服务。
 public struct DeepLTranslator: TranslationProvider {
-    public init() {}
+    private let session: URLSession
 
-    public func stream(_ req: TranslateRequest, config: ServiceConfig, emit: @Sendable (TranslationEvent) -> Void) async throws {
-        emit(.full(try await Self.translate(req, config)))
+    public init(session: URLSession = HTTP.session) {
+        self.session = session
     }
 
-    public static func translate(_ req: TranslateRequest, _ config: ServiceConfig) async throws -> String {
+    public func stream(_ req: TranslateRequest, config: ServiceConfig, emit: @Sendable (TranslationEvent) -> Void) async throws {
+        emit(.full(try await Self.translate(req, config, session: session)))
+    }
+
+    public static func translate(
+        _ req: TranslateRequest,
+        _ config: ServiceConfig,
+        session: URLSession = HTTP.session
+    ) async throws -> String {
         let key = config.apiKey.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !key.isEmpty else { throw TranslateError("请先在设置中填写 DeepL API Key") }
         let defaultBase = key.hasSuffix(":fx") ? "https://api-free.deepl.com" : "https://api.deepl.com"
@@ -22,7 +30,7 @@ public struct DeepLTranslator: TranslationProvider {
         if let src = req.from.deeplSourceCode { body["source_lang"] = src }
         request.httpBody = try JSONSerialization.data(withJSONObject: body)
         request.timeoutInterval = 20
-        let (data, response) = try await HTTP.session.data(for: request)
+        let (data, response) = try await session.data(for: request)
         try await HTTP.checkStatus(response) { String(decoding: data, as: UTF8.self) }
         guard let obj = try JSONSerialization.jsonObject(with: data) as? [String: Any],
               let list = obj["translations"] as? [[String: Any]] else {

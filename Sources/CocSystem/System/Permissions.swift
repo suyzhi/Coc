@@ -1,5 +1,6 @@
 import AppKit
 import ApplicationServices
+import CocCore
 
 public enum Permissions {
     public static var accessibilityGranted: Bool { AXIsProcessTrusted() }
@@ -21,7 +22,7 @@ public enum Permissions {
     /// 清除系统中本应用的旧授权记录（签名变化后旧记录会显示“已开启”却不生效），再重新申请。
     public static func resetAndRequest(accessibility: Bool) {
         let service = accessibility ? "Accessibility" : "ScreenCapture"
-        let bundleID = Bundle.main.bundleIdentifier ?? "local.sdf2014.coc"
+        let bundleID = AppPaths.bundleIdentifier
         let p = Process()
         p.executableURL = URL(fileURLWithPath: "/usr/bin/tccutil")
         p.arguments = ["reset", service, bundleID]

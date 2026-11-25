@@ -5,34 +5,6 @@ import CocServices
 import CocSystem
 
 @MainActor
-public final class ServiceResult: ObservableObject, Identifiable {
-    public nonisolated let config: ServiceConfig
-    public nonisolated var id: UUID { config.id }
-    @Published public var text = ""
-    @Published public var reasoning = ""
-    @Published public var error: String?
-    @Published public var loading = false
-    @Published public var collapsed: Bool
-    @Published public var started = false
-    var task: Task<Void, Never>?
-
-    public init(config: ServiceConfig) {
-        self.config = config
-        self.collapsed = config.manualTrigger
-    }
-
-    public func reset() {
-        task?.cancel()
-        task = nil
-        text = ""
-        reasoning = ""
-        error = nil
-        loading = false
-        started = false
-    }
-}
-
-@MainActor
 public final class TranslationViewModel: ObservableObject {
     @Published public var input = ""
     @Published public var sourceLang: Language = .auto
@@ -55,9 +27,29 @@ public final class TranslationViewModel: ObservableObject {
     private var autoCopied = false
     private var cancellables: Set<AnyCancellable> = []
 
-    public init() {
+    private let settingsStore: AppSettings
+    private let historyStore: HistoryStore
+    private let translator: any TranslationClient
+    private let copyToClipboard: @MainActor (String) -> Void
+    private let showToast: @MainActor (String, String) -> Void
+
+    public init(
+        settingsStore: AppSettings? = nil,
+        historyStore: HistoryStore? = nil,
+        translator: any TranslationClient = DefaultTranslationClient.shared,
+        copyToClipboard: @escaping @MainActor (String) -> Void = { Clipboard.copy($0) },
+        showToast: @escaping @MainActor (String, String) -> Void = { Toast.show($0, symbol: $1) }
+    ) {
+        let resolvedSettings = settingsStore ?? .shared
+        let resolvedHistory = historyStore ?? .shared
+        self.settingsStore = resolvedSettings
+        self.historyStore = resolvedHistory
+        self.translator = translator
+        self.copyToClipboard = copyToClipboard
+        self.showToast = showToast
+
         rebuildServices()
-        AppSettings.shared.$data
+        resolvedSettings.$data
             .map(\.services)
             .removeDuplicates()
             .sink { [weak self] _ in
@@ -66,11 +58,11 @@ public final class TranslationViewModel: ObservableObject {
             .store(in: &cancellables)
     }
 
-    public var settings: SettingsData { AppSettings.shared.data }
+    public var settings: SettingsData { settingsStore.data }
 
     /// 服务配置变化时重建结果卡片（保留已有结果）。
     public func rebuildServices() {
-        let enabled = AppSettings.shared.enabledServices
+        let enabled = settingsStore.enabledServices
         let old = Dictionary(uniqueKeysWithValues: results.map { ($0.id, $0) })
         results = enabled.map { cfg in
             if let r = old[cfg.id], r.config == cfg { return r }
@@ -183,10 +175,11 @@ public final class TranslationViewModel: ObservableObject {
         r.started = true
         r.loading = true
         r.collapsed = false
+        let client = translator
         r.task = Task { [weak self, weak r] in
             guard let r else { return }
             do {
-                for try await ev in TranslatorHub.stream(r.config, req) {
+                for try await ev in client.stream(r.config, req) {
                     if Task.isCancelled { return }
                     switch ev {
                     case .delta(let s): r.text += s
@@ -213,14 +206,6 @@ public final class TranslationViewModel: ObservableObject {
         for r in results where r.started || !r.config.manualTrigger { run(r) }
     }
 
-    public func toggleCollapse(_ r: ServiceResult) {
-        if r.collapsed && !r.started && lastRequest != nil {
-            run(r)
-        } else {
-            r.collapsed.toggle()
-        }
-    }
-
     public func cancelAll() {
         for r in results { r.task?.cancel(); r.loading = false }
     }
@@ -230,7 +215,7 @@ public final class TranslationViewModel: ObservableObject {
             // 只复制排在最前面、且已完成的服务结果
             if let first = results.first(where: { $0.started }), first === r {
                 autoCopied = true
-                Clipboard.copy(r.text)
+                copyToClipboard(r.text)
             }
         }
         saveHistory()
@@ -240,39 +225,45 @@ public final class TranslationViewModel: ObservableObject {
         guard let req = lastRequest, let id = historyID, mode != .history else { return }
         let done = results.filter { $0.started && $0.error == nil && !$0.text.isEmpty }
         guard !done.isEmpty else { return }
-        let item = HistoryItem(id: id, source: req.text, from: req.from == .auto ? req.detected : req.from, to: req.to,
-                               results: done.map { .init(service: $0.config.name, text: $0.text) },
-                               favorite: favorite, mode: mode.rawValue)
-        HistoryStore.shared.upsert(item)
+        let item = HistoryItem(
+            id: id,
+            source: req.text,
+            from: req.from == .auto ? req.detected : req.from,
+            to: req.to,
+            results: done.map { .init(service: $0.config.name, text: $0.text) },
+            favorite: favorite,
+            mode: mode.rawValue
+        )
+        historyStore.upsert(item, enabled: settings.historyEnabled, limit: settings.historyLimit)
     }
 
     public func toggleFavorite() {
         guard let id = historyID else {
-            Toast.show("还没有可收藏的翻译结果", symbol: "exclamationmark.circle")
+            showToast("还没有可收藏的翻译结果", "exclamationmark.circle")
             return
         }
-        if !HistoryStore.shared.items.contains(where: { $0.id == id }) { saveHistory() }
+        if !historyStore.items.contains(where: { $0.id == id }) { saveHistory() }
         favorite.toggle()
-        HistoryStore.shared.setFavorite(id: id, favorite)
-        Toast.show(favorite ? "已收藏" : "已取消收藏", symbol: favorite ? "star.fill" : "star.slash")
+        historyStore.setFavorite(id: id, favorite)
+        showToast(favorite ? "已收藏" : "已取消收藏", favorite ? "star.fill" : "star.slash")
     }
 
     public func copyResult(at index: Int) {
         if index >= 0 && index < results.count && !results[index].text.isEmpty {
-            Clipboard.copy(results[index].text)
-            Toast.show("已复制「\(results[index].config.name)」的结果")
+            copyToClipboard(results[index].text)
+            showToast("已复制「\(results[index].config.name)」的结果", "checkmark.circle.fill")
             return
         }
         let list = results.filter { !$0.text.isEmpty }
         guard index >= 0 && index < list.count else { return }
-        Clipboard.copy(list[index].text)
-        Toast.show("已复制「\(list[index].config.name)」的结果")
+        copyToClipboard(list[index].text)
+        showToast("已复制「\(list[index].config.name)」的结果", "checkmark.circle.fill")
     }
 
     public func copyActiveResult() {
         guard let active = activeResult, !active.text.isEmpty else { return }
-        Clipboard.copy(active.text)
-        Toast.show("已复制「\(active.config.name)」的结果")
+        copyToClipboard(active.text)
+        showToast("已复制「\(active.config.name)」的结果", "checkmark.circle.fill")
     }
 
     public func clearInput() {
