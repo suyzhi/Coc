@@ -39,11 +39,13 @@ public final class TranslationViewModel: ObservableObject {
     @Published public var targetLang: Language = .auto
     @Published public var detected: Language?
     @Published public var results: [ServiceResult] = []
+    @Published public var selectedServiceID: UUID?
     @Published public var pinned = false
     @Published public var favorite = false
     @Published public var mode: TranslateMode = .input
     @Published public var hint: String?
     @Published public var busy = false          // OCR 等前置步骤进行中
+    @Published public var presented = false     // 控制 3D 书页抬起/放回与模糊淡入淡出
     @Published public var focusToken = 0
     public var focusSelectAll = true
     @Published public var contentHeight: CGFloat = 200
@@ -75,6 +77,40 @@ public final class TranslationViewModel: ObservableObject {
             old[cfg.id]?.task?.cancel()
             return ServiceResult(config: cfg)
         }
+        ensureValidSelection()
+    }
+
+    public var activeResult: ServiceResult? {
+        if let id = selectedServiceID, let match = results.first(where: { $0.id == id }) {
+            return match
+        }
+        return results.first
+    }
+
+    public var activeResultIndex: Int? {
+        guard let active = activeResult else { return nil }
+        return results.firstIndex { $0.id == active.id }
+    }
+
+    private func ensureValidSelection(preferAuto: Bool = false) {
+        if !preferAuto, let id = selectedServiceID, results.contains(where: { $0.id == id }) {
+            return
+        }
+        selectedServiceID = (results.first(where: { !$0.config.manualTrigger }) ?? results.first)?.id
+    }
+
+    public func selectService(_ r: ServiceResult) {
+        selectedServiceID = r.id
+        if !r.started && lastRequest != nil {
+            run(r)
+        }
+    }
+
+    public func selectAdjacentService(delta: Int) {
+        guard !results.isEmpty else { return }
+        let current = activeResultIndex ?? 0
+        let next = (current + delta + results.count) % results.count
+        selectService(results[next])
     }
 
     // MARK: - 语言
@@ -113,6 +149,7 @@ public final class TranslationViewModel: ObservableObject {
         historyID = nil
         favorite = false
         for r in results { r.reset(); r.collapsed = r.config.manualTrigger }
+        ensureValidSelection(preferAuto: true)
         if translateNow && !text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
             translate()
         }
@@ -132,9 +169,11 @@ public final class TranslationViewModel: ObservableObject {
         autoCopied = false
         historyID = UUID()
         favorite = false
+        ensureValidSelection()
         for r in results {
             r.reset()
-            if !r.config.manualTrigger || !r.collapsed { run(r, req) }
+            let shouldRun = !r.config.manualTrigger || r.id == selectedServiceID || (settings.splitCompareMode && !r.collapsed)
+            if shouldRun { run(r, req) }
         }
     }
 
@@ -219,10 +258,21 @@ public final class TranslationViewModel: ObservableObject {
     }
 
     public func copyResult(at index: Int) {
+        if index >= 0 && index < results.count && !results[index].text.isEmpty {
+            Clipboard.copy(results[index].text)
+            Toast.show("已复制「\(results[index].config.name)」的结果")
+            return
+        }
         let list = results.filter { !$0.text.isEmpty }
-        guard index < list.count else { return }
+        guard index >= 0 && index < list.count else { return }
         Clipboard.copy(list[index].text)
         Toast.show("已复制「\(list[index].config.name)」的结果")
+    }
+
+    public func copyActiveResult() {
+        guard let active = activeResult, !active.text.isEmpty else { return }
+        Clipboard.copy(active.text)
+        Toast.show("已复制「\(active.config.name)」的结果")
     }
 
     public func clearInput() {

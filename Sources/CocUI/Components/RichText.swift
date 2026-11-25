@@ -5,6 +5,8 @@ struct RichText: View {
     let text: String
     let markdown: Bool
     let fontSize: CGFloat
+    var weight: Font.Weight = .regular
+    var lineSpacing: CGFloat = 3.5
     var streaming = false
 
     var body: some View {
@@ -15,8 +17,9 @@ struct RichText: View {
                 Text(verbatim: text) + caret
             }
         }
-        .font(.system(size: fontSize))
-        .lineSpacing(3)
+        .font(.system(size: fontSize, weight: weight))
+        .foregroundStyle(.primary)
+        .lineSpacing(lineSpacing)
         .textSelection(.enabled)
         .frame(maxWidth: .infinity, alignment: .leading)
         .fixedSize(horizontal: false, vertical: true)

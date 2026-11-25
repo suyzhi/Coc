@@ -25,9 +25,10 @@ public struct SettingsData: Codable, Equatable, Sendable {
     public var secondaryLanguage: Language = .en
     public var windowPosition: WindowPosition = .mouse
     public var inputWindowPosition: WindowPosition = .center
-    public var windowWidth: Double = 460
+    public var windowWidth: Double = 520
     public var maxWindowHeight: Double = 680
     public var fontSize: Double = 14
+    public var splitCompareMode = false
     public var autoCopyFirstResult = false
     public var closeOnDeactivate = true
     public var mergeLineBreaks = false
@@ -60,6 +61,7 @@ public struct SettingsData: Codable, Equatable, Sendable {
         windowWidth = v(.windowWidth, d.windowWidth)
         maxWindowHeight = v(.maxWindowHeight, d.maxWindowHeight)
         fontSize = v(.fontSize, d.fontSize)
+        splitCompareMode = v(.splitCompareMode, d.splitCompareMode)
         autoCopyFirstResult = v(.autoCopyFirstResult, d.autoCopyFirstResult)
         closeOnDeactivate = v(.closeOnDeactivate, d.closeOnDeactivate)
         mergeLineBreaks = v(.mergeLineBreaks, d.mergeLineBreaks)

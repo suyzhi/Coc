@@ -34,6 +34,7 @@ struct GrowingTextView: NSViewRepresentable {
         tv.drawsBackground = false
         tv.font = .systemFont(ofSize: fontSize)
         tv.textColor = .labelColor
+        tv.insertionPointColor = .labelColor
         tv.textContainerInset = NSSize(width: 0, height: 2)
         tv.textContainer?.lineFragmentPadding = 0
         tv.isAutomaticQuoteSubstitutionEnabled = false
@@ -142,12 +143,19 @@ final class SubmitTextView: NSTextView {
     override func draw(_ dirtyRect: NSRect) {
         super.draw(dirtyRect)
         if string.isEmpty && !placeholder.isEmpty {
-            let attrs: [NSAttributedString.Key: Any] = [
-                .font: font ?? .systemFont(ofSize: 14),
-                .foregroundColor: NSColor.placeholderTextColor,
-            ]
-            (placeholder as NSString).draw(at: NSPoint(x: textContainerInset.width, y: textContainerInset.height), withAttributes: attrs)
+            effectiveAppearance.performAsCurrentDrawingAppearance {
+                let attrs: [NSAttributedString.Key: Any] = [
+                    .font: font ?? .systemFont(ofSize: 14),
+                    .foregroundColor: NSColor.labelColor.withAlphaComponent(0.58),
+                ]
+                (placeholder as NSString).draw(at: NSPoint(x: textContainerInset.width, y: textContainerInset.height), withAttributes: attrs)
+            }
         }
+    }
+
+    override func viewDidChangeEffectiveAppearance() {
+        super.viewDidChangeEffectiveAppearance()
+        needsDisplay = true
     }
 
     override func didChangeText() {
