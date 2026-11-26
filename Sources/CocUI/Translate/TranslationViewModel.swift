@@ -4,6 +4,16 @@ import CocCore
 import CocServices
 import CocSystem
 
+/// 翻译主面板的显隐阶段（进场 3D 书页抬起，退场居中模糊缓缓缩小消散）。
+public enum PresentationPhase: Equatable, Sendable {
+    /// 进场前预备态：3D 书页平放于桌面并失焦（无动画直置首帧）
+    case preparingEntry
+    /// 正常展示态：正面清晰呈现
+    case presented
+    /// 退场消散态：居中缓缓缩小、光学模糊并淡出
+    case dismissing
+}
+
 @MainActor
 public final class TranslationViewModel: ObservableObject {
     @Published public var input = ""
@@ -16,11 +26,13 @@ public final class TranslationViewModel: ObservableObject {
     @Published public var favorite = false
     @Published public var mode: TranslateMode = .input
     @Published public var hint: String?
-    @Published public var busy = false          // OCR 等前置步骤进行中
-    @Published public var presented = false     // 控制 3D 书页抬起/放回与模糊淡入淡出
+    @Published public var busy = false                                      // OCR 等前置步骤进行中
+    @Published public var presentationPhase: PresentationPhase = .preparingEntry
     @Published public var focusToken = 0
     public var focusSelectAll = true
     @Published public var contentHeight: CGFloat = 200
+
+    public var presented: Bool { presentationPhase == .presented }
 
     public private(set) var lastRequest: TranslateRequest?
     private var historyID: UUID?

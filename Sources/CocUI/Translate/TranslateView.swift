@@ -1,6 +1,25 @@
 import SwiftUI
 import CocCore
 
+/// 翻译主面板的进场与退场动效参数（统一驱动视图动画与窗口退场时序）。
+enum TranslatePanelMotion {
+    /// 进场：保持原有 3D 书页抬起弹性曲线
+    static let enterSpring: Animation = .spring(response: 0.36, dampingFraction: 0.80)
+
+    /// 退场：模糊先行，居中缓缓缩小并柔和淡出
+    static let exitScaleDuration: TimeInterval = 0.40
+    static let exitBlurDuration: TimeInterval = 0.38
+    static let exitOpacityDuration: TimeInterval = 0.38
+    static let exitCleanupDelay: TimeInterval = 0.42
+
+    static let exitScale: CGFloat = 0.82
+    static let exitBlurRadius: CGFloat = 18
+
+    static let exitScaleAnimation: Animation = .timingCurve(0.30, 0.04, 0.35, 1.0, duration: exitScaleDuration)
+    static let exitBlurAnimation: Animation = .easeOut(duration: exitBlurDuration)
+    static let exitOpacityAnimation: Animation = .timingCurve(0.40, 0.0, 0.45, 1.0, duration: exitOpacityDuration)
+}
+
 public struct TranslateView: View {
     public static let stageHorizontalInset: CGFloat = StageInsets.translate.horizontal
     public static let stageTopInset: CGFloat = StageInsets.translate.top
@@ -88,29 +107,83 @@ public struct TranslateView: View {
         .padding(.horizontal, Self.stageHorizontalInset)
         .padding(.top, Self.stageTopInset)
         .padding(.bottom, Self.stageBottomInset)
-        // 3D「从书桌拿起一本书」透视仰起 + 失焦淡入淡出
-        .scaleEffect(vm.presented ? 1.0 : 0.86, anchor: .bottom)
-        .offset(y: vm.presented ? 0 : 26)
+        // 进场：3D「从书桌拿起一本书」透视仰起 + 失焦淡入
+        // 退场：居中缓缓缩小 + 光学模糊消散
+        .scaleEffect(entryScale, anchor: .bottom)
+        .offset(y: entryOffsetY)
         .rotation3DEffect(
-            .degrees(vm.presented ? 0 : 24),
+            .degrees(entryTiltDegrees),
             axis: (x: 1, y: 0, z: 0),
             anchor: .bottom,
             anchorZ: 0,
             perspective: 0.45
         )
-        .blur(radius: vm.presented ? 0 : 10)
-        .opacity(vm.presented ? 1 : 0)
-        .animation(
-            vm.presented
-                ? .spring(response: 0.36, dampingFraction: 0.80)
-                : .easeIn(duration: 0.24),
-            value: vm.presented
-        )
-        .allowsHitTesting(vm.presented)
+        .animation(entryTransformAnimation, value: phase)
+        .scaleEffect(exitScale, anchor: .center)
+        .animation(exitScaleAnimation, value: phase)
+        .blur(radius: stageBlurRadius)
+        .animation(blurAnimation, value: phase)
+        .opacity(stageOpacity)
+        .animation(opacityAnimation, value: phase)
+        .allowsHitTesting(phase == .presented)
         .background(Color.clear)
         .ignoresSafeArea()
         .onChange(of: vm.results.count) { _, _ in syncWindowHeight() }
         .onChange(of: splitMode) { _, _ in syncWindowHeight() }
+    }
+
+    private var phase: PresentationPhase { vm.presentationPhase }
+
+    // 进场专属几何（保持原 3D 书页抬起动效）
+    private var entryScale: CGFloat { phase == .preparingEntry ? 0.86 : 1.0 }
+    private var entryOffsetY: CGFloat { phase == .preparingEntry ? 26 : 0 }
+    private var entryTiltDegrees: Double { phase == .preparingEntry ? 24 : 0 }
+
+    // 退场专属几何（无倾角、无下落，居中缓缓向景深收缩）
+    private var exitScale: CGFloat { phase == .dismissing ? TranslatePanelMotion.exitScale : 1.0 }
+
+    private var stageBlurRadius: CGFloat {
+        switch phase {
+        case .preparingEntry: 10
+        case .presented: 0
+        case .dismissing: TranslatePanelMotion.exitBlurRadius
+        }
+    }
+
+    private var stageOpacity: Double {
+        phase == .presented ? 1 : 0
+    }
+
+    private var entryTransformAnimation: Animation? {
+        switch phase {
+        case .preparingEntry: nil
+        case .presented: TranslatePanelMotion.enterSpring
+        case .dismissing: TranslatePanelMotion.exitScaleAnimation
+        }
+    }
+
+    private var exitScaleAnimation: Animation? {
+        switch phase {
+        case .preparingEntry: nil
+        case .presented: TranslatePanelMotion.enterSpring
+        case .dismissing: TranslatePanelMotion.exitScaleAnimation
+        }
+    }
+
+    private var blurAnimation: Animation? {
+        switch phase {
+        case .preparingEntry: nil
+        case .presented: TranslatePanelMotion.enterSpring
+        case .dismissing: TranslatePanelMotion.exitBlurAnimation
+        }
+    }
+
+    private var opacityAnimation: Animation? {
+        switch phase {
+        case .preparingEntry: nil
+        case .presented: TranslatePanelMotion.enterSpring
+        case .dismissing: TranslatePanelMotion.exitOpacityAnimation
+        }
     }
 
     private func syncWindowHeight() {
