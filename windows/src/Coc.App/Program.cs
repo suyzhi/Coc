@@ -107,10 +107,23 @@ public sealed class CocApplication : Application
 
     private void HandleLaunchArguments(string[] args)
     {
+        var dumpIdx = Array.IndexOf(args, "--dump-ui");
+        if (dumpIdx >= 0 && dumpIdx + 1 < args.Length)
+        {
+            _ = UiSnapshotExporter.RunAsync(args[dumpIdx + 1], Shutdown);
+            return;
+        }
+
         var showIdx = Array.IndexOf(args, "--show");
         if (showIdx >= 0 && showIdx + 1 < args.Length)
         {
             _windows?.TranslateWindow.ShowTranslate(args[showIdx + 1], Core.Models.TranslateMode.Selection);
+            return;
+        }
+
+        if (args.Contains("--history", StringComparer.OrdinalIgnoreCase))
+        {
+            _windows?.OpenHistory();
             return;
         }
 

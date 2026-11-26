@@ -145,6 +145,16 @@ public sealed class SettingsWindow : Window
         RenderCurrentTab();
     }
 
+    public void SelectServiceByIndex(int index)
+    {
+        var services = AppSettings.Shared.Data.Services;
+        if (index >= 0 && index < services.Count)
+        {
+            _selectedServiceId = services[index].Id;
+            if (_selectedTab == SettingsTab.Services) RenderCurrentTab();
+        }
+    }
+
     private UIElement BuildSidebarFooterButton()
     {
         var wrap = new StackPanel { Margin = new Thickness(10, 0, 10, 12) };
@@ -361,7 +371,7 @@ public sealed class SettingsWindow : Window
             "开机自动启动",
             loginSwitch,
             "登录 Windows 后静默常驻系统托盘，随时呼出翻译",
-            UiControls.ActionIconBadge("⏻", Color.FromRgb(0x22, 0xC5, 0x5E))));
+            UiControls.ActionIconBadge("▶", Color.FromRgb(0x22, 0xC5, 0x5E))));
         startupPanel.Children.Add(loginErrorText);
         startupPanel.Children.Add(UiControls.OpticalHairline());
         startupPanel.Children.Add(UiControls.SettingsRow(

@@ -1409,6 +1409,7 @@ public sealed class TranslateWindow : Window
             Margin = new Thickness(0, 0, 8, 0)
         };
         var retry = UiControls.PillButton("重试", onRetry, destructive: true, padding: new Thickness(9, 3.5, 9, 3.5), cornerRadius: 10);
+        retry.VerticalAlignment = VerticalAlignment.Top;
 
         Grid.SetColumn(msg, 0);
         Grid.SetColumn(retry, 1);

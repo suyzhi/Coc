@@ -28,7 +28,7 @@ public sealed class WelcomeWindow : Window
         Title = "欢迎使用 Coc 翻译";
         Icon = AppIconFactory.CreateImageSource(64);
         Width = 470;
-        Height = 570;
+        Height = 620;
         ResizeMode = ResizeMode.NoResize;
         WindowStartupLocation = WindowStartupLocation.CenterScreen;
         Background = ThemePalette.WindowBackground;

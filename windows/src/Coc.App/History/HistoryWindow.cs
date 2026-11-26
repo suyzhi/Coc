@@ -54,7 +54,23 @@ public sealed class HistoryWindow : Window
 
         // 左栏顶部：搜索框 + 全部/收藏过滤
         _searchBox = UiControls.StyledTextBox("", "搜索原文或译文");
-        _searchBox.TextChanged += (_, _) => RefreshList();
+        var searchPlaceholder = new TextBlock
+        {
+            Text = "🔍 搜索原文或译文",
+            FontSize = 12,
+            Foreground = ThemePalette.TertiaryText,
+            IsHitTestVisible = false,
+            VerticalAlignment = VerticalAlignment.Center,
+            Margin = new Thickness(9, 0, 0, 0)
+        };
+        _searchBox.TextChanged += (_, _) =>
+        {
+            searchPlaceholder.Visibility = string.IsNullOrEmpty(_searchBox.Text) ? Visibility.Visible : Visibility.Collapsed;
+            RefreshList();
+        };
+        var searchHost = new Grid { Margin = new Thickness(0, 0, 8, 0) };
+        searchHost.Children.Add(_searchBox);
+        searchHost.Children.Add(searchPlaceholder);
 
         _allFilterBtn = UiControls.PillButton("全部", () => { _favoritesOnly = false; RefreshFilterButtons(); RefreshList(); }, padding: new Thickness(10, 4, 10, 4), cornerRadius: 9);
         _favFilterBtn = UiControls.PillButton("收藏", () => { _favoritesOnly = true; RefreshFilterButtons(); RefreshList(); }, padding: new Thickness(10, 4, 10, 4), cornerRadius: 9);
@@ -64,11 +80,10 @@ public sealed class HistoryWindow : Window
         filterRow.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
         filterRow.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
         filterRow.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
-        _searchBox.Margin = new Thickness(0, 0, 8, 0);
-        Grid.SetColumn(_searchBox, 0);
+        Grid.SetColumn(searchHost, 0);
         Grid.SetColumn(_allFilterBtn, 1);
         Grid.SetColumn(_favFilterBtn, 2);
-        filterRow.Children.Add(_searchBox);
+        filterRow.Children.Add(searchHost);
         filterRow.Children.Add(_allFilterBtn);
         filterRow.Children.Add(_favFilterBtn);
 
@@ -234,6 +249,10 @@ public sealed class HistoryWindow : Window
         }
 
         _countLabel.Text = $"{_filtered.Count} 条";
+        if (_listBox.SelectedItems.Count == 0 && _listBox.Items.Count > 0)
+        {
+            _listBox.SelectedIndex = 0;
+        }
         RefreshDetail();
     }
 

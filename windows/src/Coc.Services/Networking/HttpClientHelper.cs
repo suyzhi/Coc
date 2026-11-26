@@ -74,6 +74,13 @@ public static partial class HttpClientHelper
         catch
         {
         }
+        var trimmed = text.Trim();
+        if (trimmed.StartsWith('<') && (trimmed.Contains("<html", StringComparison.OrdinalIgnoreCase) || trimmed.Contains("<!doctype", StringComparison.OrdinalIgnoreCase)))
+        {
+            var titleMatch = Regex.Match(trimmed, @"<title[^>]*>(.*?)</title>", RegexOptions.IgnoreCase | RegexOptions.Singleline);
+            var title = titleMatch.Success ? titleMatch.Groups[1].Value.Trim() : "";
+            return string.IsNullOrEmpty(title) ? "服务端返回异常页面（可能触发频率限制或网络拦截）" : $"服务端拒绝请求（{title}，可能触发频率限制或需代理）";
+        }
         return text.Length > 300 ? text[..300] : text;
     }
 
