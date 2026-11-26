@@ -88,3 +88,13 @@ Coc (可执行入口)
 > 如果系统设置里显示已开启、Coc 却提示未生效（通常是旧版本留下的授权记录），在「设置 → 通用」顶部点「重置授权」，再在弹出的系统设置里重新打开即可。屏幕录制开启后需要点「重启生效」。
 
 数据保存在 `~/Library/Application Support/Coc/`（`settings.json`、`history.json`）。
+
+## Windows 端原生适配
+
+本项目已包含独立的 Windows 原生适配实现，位于 [`windows/`](windows/) 目录（.NET 8 + WPF + Win32 + WinRT OCR / TTS），详细说明与编译指南请参阅 [`windows/README.md`](windows/README.md)。
+
+快速编译与自检：
+
+```powershell
+powershell -ExecutionPolicy Bypass -File .\windows\scripts\build.ps1 -Test -SelfTest
+```

@@ -3,3 +3,10 @@ dist/
 .swiftpm/
 *.xcodeproj/
 .DS_Store
+
+# Windows (.NET / WPF)
+windows/dist/
+windows/**/bin/
+windows/**/obj/
+windows/.vs/
+*.user
