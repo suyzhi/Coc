@@ -1,100 +1,109 @@
-# Coc 翻译
+# Coc
 
-个人使用的 macOS 菜单栏翻译工具（仿 Bob），原生 Swift + AppKit/SwiftUI 编写，常驻菜单栏、秒开窗口。
+**English** | [简体中文](README.zh-CN.md)
 
-## 功能
+A lightweight, native cross-platform desktop AI translator inspired by Bob — built with **Swift + AppKit/SwiftUI** on macOS and **.NET 8 + WPF + Win32 + WinRT** on Windows. Lives quietly in your menu bar / system tray and opens instantly anywhere.
 
-| 功能 | 默认快捷键 | 说明 |
-|---|---|---|
-| 划词翻译 | ⌥D | 在任意应用选中文本后按下，在鼠标旁弹出翻译窗口 |
-| 输入翻译 | ⌥A | 打开窗口手动输入，回车翻译，⇧回车换行 |
-| 截图翻译 | ⌥S | 框选屏幕区域（空格切换窗口模式），OCR 后翻译 |
-| 剪贴板翻译 | ⌥V | 翻译剪贴板中的文本 |
-| 截图 OCR | ⌥⇧S | 框选区域，识别出的文字直接复制到剪贴板 |
-| 划词替换 | 未设置 | 在可编辑区域选中文本，直接替换为译文 |
+## Highlights
 
-所有快捷键都能在「偏好设置 → 快捷键」中重新录制或清除。**左键点击菜单栏图标直接打开输入翻译，右键显示菜单。**
+- **Built-in AI Providers with Streaming SSE**: First-class presets for **Grok (xAI API)**, DeepSeek, Claude, OpenAI, Gemini, Kimi, Qwen, GLM, SiliconFlow, OpenRouter, Ollama, LM Studio, or any OpenAI-compatible endpoint — plus free built-in Google, Apple Translation (macOS offline), Microsoft/Bing (Windows), and DeepL.
+- **One-Click AI Purpose Modes**: Switch any AI provider between **Translate**, **Dictionary**, **Explain**, **Polish**, **Summarize**, or **Custom**. Single-word selections automatically trigger dictionary mode; reasoning traces collapse cleanly.
+- **Parallel Multi-Provider Comparison**: Query multiple models/engines simultaneously in tabbed or split-compare views with streaming Markdown output, pin-on-top, favorites, history export, and TTS playback.
+- **Reliable Multi-Fallback Text Selection**: Captures text seamlessly from native apps, browsers/Electron (via accessibility trees), and terminal TUI tools (like Claude Code, vim, and tmux) without clobbering your clipboard.
+- **Native Screenshot OCR**: Multi-monitor region/window capture using Apple Vision on macOS and offline WinRT `OcrEngine` on Windows, with smart CJK spacing cleanup and paragraph merging.
 
-**翻译窗口**：多个服务同时请求，结果分卡片显示（AI 结果流式输出、支持 Markdown），可以复制、朗读、重试和折叠。支持钉住窗口（⌘P，失去焦点也不关闭）、收藏（⌘S）、重试（⌘R）、清空（⌘K）、复制第 N 个结果（⌘1…⌘9），Esc 关闭。原文和目标语言都可以切换；目标语言选「自动」时，按首选/次选语言互译。
+## Features & Default Shortcuts
 
-**翻译服务**（可添加多个，拖动排序，每个可单独启用）：
-- Google 翻译（免 Key）
-- Apple 系统翻译（macOS 26+，离线，需在系统设置里下载语言包）
-- DeepL（API Key）
-- 任意 OpenAI 兼容接口：内置 DeepSeek / OpenAI / Kimi / 通义 / 智谱 / 硅基流动 / OpenRouter / Gemini / Ollama / LM Studio 快速填充
-- Anthropic Claude
+| Action | macOS | Windows | Description |
+|---|---|---|---|
+| Selection Translate | `⌥D` | `Alt+D` | Translate selected text in any app near the cursor |
+| Input Translate | `⌥A` | `Alt+A` | Open input popover (`Enter` to translate, `Shift+Enter` newline) |
+| Screenshot Translate | `⌥S` | `Alt+S` | Capture screen region (`Space` toggles window snap), OCR & translate |
+| Clipboard Translate | `⌥V` | `Alt+V` | Translate current clipboard text |
+| Screenshot OCR | `⌥⇧S` | `Alt+Shift+S` | Capture region and copy recognized text directly to clipboard |
+| Selection Replace | Unassigned | Unassigned | Replace selected text in editable fields with translation |
 
-**AI 用途一键切换**：每个 AI 服务可以选「翻译 / 词典 / 解释 / 润色 / 总结 / 自定义」。选中后会自动套用对应的提示词；翻译用途下，原文是单个单词时会自动改用词典式解释。展开「编辑提示词」可以完全自定义系统提示词、用户提示词和单词专用提示词，可用变量：`{text}` `{from}` `{to}` `{from_zh}` `{to_zh}`。
+All global shortcuts can be recorded or cleared in **Settings → Shortcuts**. Left-click the menu bar / tray icon to open Input Translate; right-click for the full menu.
 
-想要解释工具，只需在「服务 → 添加」里再加一个 DeepSeek（同一服务商会自动复用 Key），用途选「解释」。它在翻译窗口里默认折叠，点一下才请求。
+**Window shortcuts**: Pin (`⌘P` / `Ctrl+P`), Favorite (`⌘S` / `Ctrl+S`), Retry (`⌘R` / `Ctrl+R`), Clear (`⌘K` / `Ctrl+K`), Copy Nth result (`⌘1`–`⌘9` / `Ctrl+1`–`Ctrl+9`), Split compare (`Ctrl+\` on Windows), Dismiss (`Esc`).
 
-**界面**：窗口出现和关闭有淡入、滑入、淡出动画，高度随内容平滑变化。AI 结果逐字输出，末尾带光标；加载时显示流光骨架。复制按钮点击后会变成对勾，卡片展开和折叠也有动画。操作按钮只在鼠标悬停时出现。首次启动有引导页，可以完成授权并填入 Key。
+## Supported Providers
 
-**取词**：按下面的顺序尝试，前一种拿不到再用下一种：
-1. 辅助功能读取选中文本（原生应用、终端原生选区；Safari/Chrome/Edge 网页和 Electron 应用通过网页文本标记读取，会自动打开它们的辅助功能树）
-2. 终端里的 TUI 程序（Claude Code、vim/tmux 鼠标模式等）自己绘制选区，终端读不到；但它们选中时会把文本写进剪贴板，之后没离开这个终端（最长 60 秒）按 ⌥D 就取这段文本（每次复制只取用一次）
-3. 点击目标应用菜单栏里的「拷贝」（不受仍按着的 ⌥ 和键盘布局影响）
-4. 模拟 ⌘C（按当前键盘布局找 C 键，Dvorak 等布局也可用）
+Add multiple providers, drag to reorder, and toggle each independently:
 
-3、4 会临时占用剪贴板，读取后立即恢复。取不到时可以查看诊断日志 `~/Library/Logs/Coc/selection.log`（只记录应用、方法和字数，不记录文本内容）。
+- **Grok (xAI)** — Built-in preset targeting `https://api.x.ai/v1` (`grok-4.20-0309-non-reasoning`, `grok-4.20-reasoning`, `grok-4.7`) with SSE streaming and collapsible reasoning output.
+- **OpenAI-Compatible LLMs** — Built-in presets for DeepSeek, OpenAI, Kimi, Qwen, GLM, SiliconFlow, OpenRouter, Gemini, Ollama (local), LM Studio (local), and custom endpoints.
+- **Anthropic Claude** — Native Claude Messages API streaming.
+- **Traditional Engines** — Google Translate (no key), Apple System Translation (macOS 26+ offline), Microsoft/Bing Translate (Windows, no key), DeepL (Free/Pro API key).
 
-**其它**：历史记录与收藏（搜索、导出 Markdown/JSON）、文本预处理（拆分 camelCase/snake_case、合并 PDF 硬换行）、OCR 段落合并、开机启动、配置导入导出。
+### Custom Prompt Templates
 
-## 编译与安装
+Expand **Edit Prompts** on any AI service to customize system, user, and single-word dictionary prompts using template variables: `{text}`, `{from}`, `{to}`, `{from_zh}`, `{to_zh}`.
 
-只需要 Xcode Command Line Tools：
+You can add multiple instances of the same provider (e.g., one **Grok (xAI)** instance set to *Translate* and another set to *Explain* on manual trigger — API keys are reused automatically per provider).
 
-```bash
-./scripts/build.sh            # 生成 dist/Coc.app
-./scripts/build.sh --install  # 安装到 /Applications 并启动
-```
+## Smart Text Selection Pipeline
 
-> 只装了命令行工具时，macOS 27 SDK 缺少 SwiftUI 宏插件，脚本会自动改用 26.x SDK 编译。
+To maximize reliability across macOS and Windows apps, Coc tries capture strategies in priority order:
 
-自检与单元测试：
+1. **Native Accessibility / UI Automation**: Reads selection directly via macOS Accessibility APIs (including Chromium/Electron/Safari `AXWebArea`) or Windows UI Automation (`TextPattern`) + Win32 Edit APIs — zero clipboard impact.
+2. **Terminal TUI Clipboard Watcher**: Supports terminal TUIs (Claude Code, vim/tmux mouse mode) that draw custom selections and copy to clipboard (single-use consumption within 60 seconds while in the same terminal).
+3. **Menu Copy (macOS)** & **Keyboard Copy Fallback**: Saves and restores your original clipboard (text, HTML, RTF, files, images) immediately after reading.
 
-```bash
-.build/release/Coc --selftest  # 不启动界面，检查文本处理、语言检测和各服务连通性
-swift test                     # 运行各模块单元测试（仅装 CLT 时需按 build.sh 指定 26.x SDK）
-```
+## Architecture
 
-## 项目架构
-
-项目按 Swift Package 多 Target 分层模块化，依赖单向流动（无循环依赖）：
+Both platforms share a clean, unidirectional layered architecture with unit test suites across all modules:
 
 ```text
-Coc (可执行入口)
- ├── CocUI       — 窗口、SwiftUI 视图、ViewModel、Toast 与通用组件
- ├── CocSystem   — 辅助功能取词、全局快捷键、剪贴板监听、截图 OCR、语音朗读、系统权限
- ├── CocServices — TranslationProvider 协议、TranslatorHub、HTTP/SSE、提示词渲染与各翻译服务
- └── CocCore     — 语言与检测、文本预处理、核心数据模型与预设、本地配置与历史存储
+macOS (SwiftPM)                      Windows (.NET 8 / WPF)
+Coc (App Entry)                      Coc.App (WPF Entry & UI)
+ ├── CocUI                           ├── Coc.System   (Win32 hotkeys, UIA, WinRT OCR/TTS)
+ ├── CocSystem                       ├── Coc.Services (ITranslationProvider, SSE, Prompts)
+ ├── CocServices                     └── Coc.Core     (Models, Presets, Detection, Storage)
+ └── CocCore
 ```
 
-- `Sources/CocCore/`：纯领域模型、语言检测与代码映射、文本预处理、通用防抖 JSON 持久化与本地存储（无 AppKit/SwiftUI 依赖）
-- `Sources/CocServices/`：`TranslationProvider` / `TranslationClient` 协议、`DefaultTranslationClient` 与 `TranslatorHub`、可注入 `URLSession` 的 HTTP/SSE 与提示词渲染；新增服务只需在 `Providers/` 实现 `TranslationProvider` 并注册
-- `Sources/CocSystem/`：macOS 系统能力封装（仅依赖 `CocCore`）：`Selection/`（应用识别、辅助功能取词、菜单拷贝、剪贴板回退、协调器）、`Clipboard/`、`Hotkey/`、`Capture/`、`Speech/`、`System/`（权限与登录自启）
-- `Sources/CocUI/`：液态玻璃设计系统（`DesignSystem/`）、通用控件（`Components/`）、翻译面板（`Translate/`，拆分状态/几何/快捷键路由与各子视图）、偏好设置（`Settings/`）、历史记录（`History/`）与引导页（`Welcome/`）
-- `Sources/Coc/`：应用组装层（`AppDelegate`、`WindowManager`、`ActionCoordinator`、`StatusBarController`、`SelfTest`）
-- `Tests/CocTests/`：覆盖 `CocCore`、`CocServices`、`CocSystem`、`CocUI` 全部四个库模块的单元测试
+- **Core** (`Sources/CocCore`, `windows/src/Coc.Core`): Pure domain models, language detection, text preprocessing (`camelCase`/`snake_case` splitting, PDF line-break merging), provider/prompt presets, and atomic debounced JSON storage.
+- **Services** (`Sources/CocServices`, `windows/src/Coc.Services`): Protocol-based `TranslationProvider` / `TranslatorHub`, injectable HTTP/SSE streaming clients, and prompt rendering.
+- **System** (`Sources/CocSystem`, `windows/src/Coc.System`): OS-level text selection, global hotkeys, clipboard watcher/snapshot, multi-display screenshot capture, native OCR, and TTS.
+- **Tests** (`Tests/CocTests`, `windows/tests/Coc.Tests`): Unit tests covering Core, Services, System, and UI layers, plus headless `--selftest` CLI diagnostics.
 
-## 首次使用
+## Build & Run
 
-1. 授予 **辅助功能** 权限（划词、划词替换需要）：系统设置 → 隐私与安全性 → 辅助功能 → 勾选 Coc
-2. 截图功能首次使用时会申请 **屏幕录制** 权限
-3. 在「翻译服务」里给 DeepSeek 等 AI 服务填入 API Key，并勾选启用
+### macOS
 
-> **签名与权限**：`build.sh` 第一次运行时会调用 `scripts/setup-signing.sh`，在独立钥匙串 `~/Library/Keychains/coc-signing.keychain-db` 中生成一个自签名证书，之后每次都用它签名。签名要求固定为「bundle id + 证书」，重新编译后辅助功能和屏幕录制权限不会失效。
->
-> 如果系统设置里显示已开启、Coc 却提示未生效（通常是旧版本留下的授权记录），在「设置 → 通用」顶部点「重置授权」，再在弹出的系统设置里重新打开即可。屏幕录制开启后需要点「重启生效」。
+Requires **Xcode Command Line Tools**:
 
-数据保存在 `~/Library/Application Support/Coc/`（`settings.json`、`history.json`）。
+```bash
+./scripts/build.sh            # Build dist/Coc.app (auto-creates a stable local signing cert)
+./scripts/build.sh --install  # Install to /Applications and launch
+```
 
-## Windows 端原生适配
+Self-test and unit tests:
 
-本项目已包含独立的 Windows 原生适配实现，位于 [`windows/`](windows/) 目录（.NET 8 + WPF + Win32 + WinRT OCR / TTS），详细说明与编译指南请参阅 [`windows/README.md`](windows/README.md)。
+```bash
+.build/release/Coc --selftest # Headless diagnostics for text processing, detection & providers
+swift test                    # Run SwiftPM unit test suite
+```
 
-快速编译与自检：
+### Windows
+
+Requires Windows 10 (19041+) / Windows 11 and **.NET 8 SDK**. See [`windows/README.md`](windows/README.md) for full details.
 
 ```powershell
+# Build Release -> windows/dist/Coc-win-x64/Coc.exe
+powershell -ExecutionPolicy Bypass -File .\windows\scripts\build.ps1
+
+# Build, run xUnit tests, and execute headless --selftest
 powershell -ExecutionPolicy Bypass -File .\windows\scripts\build.ps1 -Test -SelfTest
+
+# Publish self-contained single-file executable
+powershell -ExecutionPolicy Bypass -File .\windows\scripts\build.ps1 -SelfContained
 ```
+
+## Quick Start with Grok (xAI)
+
+1. Launch **Coc** and open **Settings → Services**.
+2. Click **Add** → select **Grok (xAI)** (pre-configured with `https://api.x.ai/v1`).
+3. Paste your xAI API key, pick a model (e.g., `grok-4.20-0309-non-reasoning` for low-latency translation or `grok-4.7` for deep explanations), and enable the service.
+4. Select any text and press `⌥D` (macOS) or `Alt+D` (Windows).
