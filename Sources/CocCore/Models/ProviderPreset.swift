@@ -1,6 +1,6 @@
 import Foundation
 
-/// AI 服务商预设（DeepSeek / Claude / OpenAI / Kimi / 通义 / 本地模型等）。
+/// AI 服务商预设（Grok / DeepSeek / Claude / OpenAI / Kimi / 通义 / 本地模型等）。
 public struct ProviderPreset: Identifiable, Sendable {
     public let id: String
     public let name: String
@@ -19,6 +19,8 @@ public struct ProviderPreset: Identifiable, Sendable {
     }
 
     public static let ai: [ProviderPreset] = [
+        .init(id: "grok", name: "Grok (xAI)", type: .openai, baseURL: "https://api.x.ai/v1", model: "grok-4.20-0309-non-reasoning",
+              models: ["grok-4.20-0309-non-reasoning", "grok-4.20-reasoning", "grok-4.7"]),
         .init(id: "deepseek", name: "DeepSeek", type: .openai, baseURL: "https://api.deepseek.com", model: "deepseek-chat",
               models: ["deepseek-chat", "deepseek-reasoner"]),
         .init(id: "claude", name: "Claude", type: .claude, baseURL: "https://api.anthropic.com", model: "claude-opus-5",
