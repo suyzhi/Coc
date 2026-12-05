@@ -1,6 +1,6 @@
 namespace Coc.Core.Models;
 
-/// <summary>AI 服务商预设（DeepSeek / Claude / OpenAI / Kimi / 通义 / 本地模型等）。</summary>
+/// <summary>AI 服务商预设（Grok / DeepSeek / Claude / OpenAI / Kimi / 通义 / 本地模型等）。</summary>
 public sealed record ProviderPreset(
     string Id,
     string Name,
@@ -11,6 +11,8 @@ public sealed record ProviderPreset(
 {
     public static readonly IReadOnlyList<ProviderPreset> AI =
     [
+        new("grok", "Grok (xAI)", ServiceType.OpenAI, "https://api.x.ai/v1", "grok-4.20-0309-non-reasoning",
+            ["grok-4.20-0309-non-reasoning", "grok-4.20-reasoning", "grok-4.7"]),
         new("deepseek", "DeepSeek", ServiceType.OpenAI, "https://api.deepseek.com", "deepseek-chat",
             ["deepseek-chat", "deepseek-reasoner"]),
         new("claude", "Claude", ServiceType.Claude, "https://api.anthropic.com", "claude-opus-5",
